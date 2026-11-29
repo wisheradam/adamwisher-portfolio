@@ -6,6 +6,10 @@ See [ROADMAP.md](ROADMAP.md) for priorities, dependencies, and milestones.
 See the [customer evidence framework](customers/README.md) for research and the
 [product workflow playbooks](workflows/README.md) for discovery through post-release review.
 
+## Engineering documentation
+
+The [Admin Console handbook](docs/admin-console/README.md) covers the application, modules, publishing, databases, infrastructure, testing and recovery.
+
 ## Design reference
 
 [Editable desktop project in Figma](https://www.figma.com/design/lkL7HRzIdYIoQt5ZMd6Dxd) — six public desktop screens, reusable components, Auto Layout, and editable text and vector artwork. See [the Figma handoff](docs/figma-desktop.md) for the screen inventory, source tokens, scope, and validation notes.
