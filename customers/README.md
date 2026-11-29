@@ -65,7 +65,7 @@ Triage feedback weekly. Review insights, evidence quality and roadmap alignment 
 
 Inspect relevant evidence before an evidence-dependent recommendation. Name affected Persona IDs, supporting or contradictory Evidence IDs, Metric IDs and related initiatives. Separate what was seen, what was reported and what is assumed. Flag scope, confidence and limits. Label AI-generated questions and hypotheses, and propose validation for missing or conflicting evidence. Never create fictitious responses, data, observations, research results, or approval. Keep sensitive records out of public artifacts and preserve authorization for changes.
 
-[PRODUCT.md](../PRODUCT.md) defines strategy and audience. [METRICS.md](../METRICS.md) defines success and measurement. [ROADMAP.md](../ROADMAP.md) sequences initiatives. Project Instructions define governance, [AGENTS.md](../AGENTS.md) defines repository rules, Skills define specialized practice, future workflows define repeatable execution, and tests/CI establish engineering verification. This directory owns evidence and synthesis. It does not change product strategy, thresholds or roadmap authority.
+[PRODUCT.md](../PRODUCT.md) defines strategy and audience. [METRICS.md](../METRICS.md) defines success and measurement. [ROADMAP.md](../ROADMAP.md) sequences initiatives. Project Instructions define governance, [AGENTS.md](../AGENTS.md) defines repository rules, Skills define specialized practice, [workflows](../workflows/README.md) define repeatable execution, and tests/CI establish engineering verification. This directory owns evidence and synthesis. It does not change product strategy, thresholds or roadmap authority.
 
 | Revision | Scope |
 | --- | --- |

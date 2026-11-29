@@ -3,7 +3,8 @@
 See [PRODUCT.md](PRODUCT.md) for the canonical product context and strategy.
 See [METRICS.md](METRICS.md) for success criteria and measurement definitions.
 See [ROADMAP.md](ROADMAP.md) for priorities, dependencies, and milestones.
-See the [customer evidence framework](customers/README.md) for discovery and research.
+See the [customer evidence framework](customers/README.md) for research and the
+[product workflow playbooks](workflows/README.md) for discovery through post-release review.
 
 ## Design reference
 
