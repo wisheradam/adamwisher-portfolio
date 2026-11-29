@@ -7,6 +7,9 @@ protected Projects, and a server-backed Admin Console. Follow the owner's Projec
 Instructions and the authorized task scope. Inspect current code before editing;
 preserve architecture, existing data, URLs, and unrelated work.
 
+Read [PRODUCT.md](PRODUCT.md) for the canonical product purpose, audience, scope,
+and evidence before making product-facing decisions.
+
 - Stack: Next.js 15 App Router, React 19, strict TypeScript, Tailwind CSS 3,
   Framer Motion, PostgreSQL-compatible PGlite locally and Aurora RDS Data API as
   the remote adapter. Use Node.js 20 (the CI version) and the npm lockfile.

@@ -1,5 +1,7 @@
 # adamwisher.com — foundation
 
+See [PRODUCT.md](PRODUCT.md) for the canonical product context and strategy.
+
 ## Design reference
 
 [Editable desktop project in Figma](https://www.figma.com/design/lkL7HRzIdYIoQt5ZMd6Dxd) — six public desktop screens, reusable components, Auto Layout, and editable text and vector artwork. See [the Figma handoff](docs/figma-desktop.md) for the screen inventory, source tokens, scope, and validation notes.
