@@ -107,7 +107,7 @@ All measures below are proposed. Establish a baseline, owner, collection method,
 | Published content is dependable | Successful authorized publish/unpublish acceptance, update visibility on the next request, and recovery exercise results | Isolated release checks, authorized environment smoke checks, and recovery evidence |
 | Core journeys remain accessible and responsive | Task completion with keyboard/touch and reduced motion, browser regressions, and page performance by device class | Manual accessibility review, browser CI, and measured performance samples |
 
-A future `METRICS.md` can own measure definitions, denominators, data sources, retention, baselines, and approved targets. Keep product outcomes and their rationale here.
+[METRICS.md](METRICS.md) defines the v1.0 measures, denominators, evidence and targets for these outcomes. Keep product outcomes and their rationale here.
 
 ## Product Roadmap
 
