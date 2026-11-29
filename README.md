@@ -2,6 +2,7 @@
 
 See [PRODUCT.md](PRODUCT.md) for the canonical product context and strategy.
 See [METRICS.md](METRICS.md) for success criteria and measurement definitions.
+See [ROADMAP.md](ROADMAP.md) for priorities, dependencies, and milestones.
 
 ## Design reference
 
