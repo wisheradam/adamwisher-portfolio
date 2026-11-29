@@ -65,6 +65,12 @@ The scripts and additional PostgreSQL 18 service configuration belong to the dra
 
 ## Release evidence
 
+Use the [acceptance metrics and gates](../../METRICS.md#release-quality-gates)
+and [Release Readiness](../../workflows/ship-and-learn/release-readiness.md).
+[CI #131](https://github.com/wisheradam/adamwisher-portfolio/actions/runs/45000794303)
+is historical evidence on the previous handbook head and base. Review the actual
+PR check for any updated candidate.
+
 Record the tested head SHA, PR and base, CI run, dataset and service boundaries.
 A failed, skipped or pending step remains open for that revision. Verify the
 latest Amplify release trigger and follow the

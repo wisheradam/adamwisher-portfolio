@@ -20,18 +20,25 @@ Read the [historical stage notes](../admin-console.md) for original constraints
 and checkpoint detail. Stage 1 authentication and the earliest descriptions of
 the Admin menu are superseded by the implementation described in this handbook.
 
+On November 29, PRs [#18](https://github.com/wisheradam/adamwisher-portfolio/pull/18),
+[#19](https://github.com/wisheradam/adamwisher-portfolio/pull/19),
+[#20](https://github.com/wisheradam/adamwisher-portfolio/pull/20),
+[#21](https://github.com/wisheradam/adamwisher-portfolio/pull/21) and
+[#22](https://github.com/wisheradam/adamwisher-portfolio/pull/22) merged the
+product strategy, metrics, roadmap, customer evidence and workflows.
+Read-only Amplify metadata confirms the corresponding successful builds
+58–62. Those documentation releases leave the reviewed Admin runtime unchanged.
+
 ## Open work
 
-Checked on November 22, 2026.
+Current PR heads and draft states were rechecked on November 29, 2026. Test results and operator observations retain their original dates and environments.
 
 | Draft PR and head | Implemented evidence | Outstanding gates |
 | --- | --- | --- |
-| [#14 · Neon/PostgreSQL](https://github.com/wisheradam/adamwisher-portfolio/pull/14) · `28e7eefb3d5c3786da395a0a2570b8c7853a9339` | [Exact-head CI #129](https://github.com/wisheradam/adamwisher-portfolio/actions/runs/44359108115) passed the disposable PostgreSQL/age recovery checks, nine owner-inspector tests and 59 browser tests. Reviewed [operator evidence](https://github.com/wisheradam/adamwisher-portfolio/pull/14#issuecomment-6986241009) records local libpq 16.15 checks. | The [November 22 owner-side inspection](recovery.md#november-22-owner-inspection) completed and the original permissions were restored. Cost evidence, replacement runner, live runtime and recovery, provenance and production activation remain open. |
+| [#14 · Neon/PostgreSQL](https://github.com/wisheradam/adamwisher-portfolio/pull/14) · `28e7eefb3d5c3786da395a0a2570b8c7853a9339` | [Exact-head CI #129](https://github.com/wisheradam/adamwisher-portfolio/actions/runs/44359108115) passed the disposable PostgreSQL/age recovery checks, nine owner-inspector tests and 59 browser tests. Reviewed [operator evidence](https://github.com/wisheradam/adamwisher-portfolio/pull/14#issuecomment-6986241009) records local libpq 16.15 checks. | The [November 22 owner-side inspection](recovery.md#november-22-owner-inspection) completed and the original permissions were restored. R2 teardown subsequently completed. A fresh replacement decision, live runtime and independent restore acceptance, source provenance and production activation remain open. |
 | [#16 · private S3 media](https://github.com/wisheradam/adamwisher-portfolio/pull/16) · `24aa5f61b8d79ab3189d2537271f5b7c2e05e165` | [Exact-head CI #106](https://github.com/wisheradam/adamwisher-portfolio/actions/runs/43767413951) passed on that PR revision. | Stacked on the Neon branch. Reconcile with current base and rerun gates before release. Production bucket, least-privilege permissions, media import and live delivery/recovery acceptance are unverified. |
 
-GitHub source and CI are separate from observed Amplify job 57. Neither draft
-branch is part of that deployment. In particular, the recovery vault is separate
-from the proposed portfolio upload bucket.
+Amplify job 57 is historical. The November 29 read-only check confirmed job 62 for the current main merge commit. Both #14 and #16 remain outside that release. The recovery vault is separate from the proposed portfolio upload bucket.
 
 ## Implementation details and defect history
 

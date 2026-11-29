@@ -12,12 +12,8 @@ acceptance and production cutover remain open.
 | Evidence | Reviewed value |
 | --- | --- |
 | Recorded at | November 22, 2026, 07:03:22 UTC |
-| Neon project | `shy-breeze-43898017` |
-| Branch | `integration-restore-pr14-7955d1df` |
-| Database and PostgreSQL OID | `recovery_pr14_7955d1df`, `17796` |
-| Database owner | `recovery_restore_pr14_7955d1df` |
+| Target | Approved isolated Neon PostgreSQL 18.7 restore database |
 | Inspector implementation | [`28e7eefb3d5c3786da395a0a2570b8c7853a9339`](https://github.com/wisheradam/adamwisher-portfolio/commit/28e7eefb3d5c3786da395a0a2570b8c7853a9339) |
-| Reviewed scope digest | `6ad843189e650af38304d00fdafa7ffa67902be60e05eead2b9bb8127cd17be1` |
 
 The owner reported a successful read-only target-local inspection. Inventory
 matched the approved empty baseline. The target contained only schema `public`
@@ -73,6 +69,18 @@ private channel. [Reviewed inspector runbook](https://github.com/wisheradam/adam
   [CI #129](https://github.com/wisheradam/adamwisher-portfolio/actions/runs/44359108115) ·
   [Local reference evidence](https://github.com/wisheradam/adamwisher-portfolio/pull/14#issuecomment-7076068313)
 
+## November 22 cleanup checkpoint
+
+At 08:36 UTC the operator recorded R2 stack deletion and removal of all 16
+resources. At 08:41 UTC the independent metadata recheck recorded the retained
+vault, zero active recovery instances, no R3 stack and restored target access
+boundaries. The approved R3 time window ended at 15:00 UTC on November 22.
+Any new candidate requires a fresh, time-bounded decision and independently
+verified cleanup channel. The reviewed evidence does not establish an encrypted
+database archive in the vault or a live restored application.
+[Cleanup checkpoint](https://github.com/wisheradam/adamwisher-portfolio/pull/14#issuecomment-7076617750) ·
+[Readiness recheck](https://github.com/wisheradam/adamwisher-portfolio/pull/14#issuecomment-7076678805)
+
 ## Gates before a live rehearsal
 
 1. Record current cumulative AWS cost evidence or the accepted conservative
@@ -81,10 +89,9 @@ private channel. [Reviewed inspector runbook](https://github.com/wisheradam/adam
    storage, with approximately $1.998 total incremental allowance. This was a
    candidate cost estimate. Tagged estimated zero did not establish cumulative
    spend. Verify the remaining budget and cleanup charges before provisioning.
-2. Reconcile the expired stack with the ownership receipt and obtain the
-   exact cleanup and new runner authorizations required by the reviewed
-   controller. Bind a fresh expiry, exact reviewed artifacts, current endpoint
-   resolution and short-lived permissions in the trusted session.
+2. Reverify current inventory and scope a new runner with explicit authorization
+   under the reviewed controller. Bind a fresh expiry, exact reviewed artifacts,
+   current endpoint resolution and short-lived permissions in the trusted session.
 3. Prepare a dedicated synthetic source from `template0`. Verify the bare
    reader's effective privileges across connectable databases, including PUBLIC
    and inherited permissions. Preserve existing provider and application ACLs.

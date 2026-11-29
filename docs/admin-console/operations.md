@@ -4,11 +4,17 @@
 
 ## Hosting and database choices
 
-On November 22, 2026, read-only AWS inventory associated `adamwisher.com` with
+On November 29, 2026, read-only Amplify branch and job metadata for Stockholm
+confirmed Auto Build enabled and successful job 62 for
+`4a6b6f9c6441fe82a4836f653f1fa03a30175c31`, the reviewed main revision. Jobs 58–62
+match the merges of PRs #18–22. The app's webhook inventory returned no entries.
+Git integration and Auto Build remain the observed production trigger. A merge
+to main therefore requires explicit approval covering production deployment.
+
+On November 22, 2026, historical read-only AWS inventory associated `adamwisher.com` with
 the `adamwisher-site` Amplify WEB_COMPUTE app in Stockholm (`eu-north-1`).
 The `main` branch had automatic builds enabled. Job 57 succeeded for
-`ae1113dd084301613233934fdcd225eb1895a5a9`, the latest successful job returned and
-the same commit as the source baseline. The hostname association was available.
+`ae1113dd084301613233934fdcd225eb1895a5a9`, the latest successful job returned on November 22. The hostname association was available.
 The separately named `adamwisher-portfolio` app in Frankfurt had no custom-domain
 association and had Auto Build disabled. Treat the two apps separately.
 
@@ -24,7 +30,7 @@ release. A merge into main can trigger a production build.
 | --- | --- | --- |
 | PGlite | PostgreSQL-compatible embedded store. Main defaults to `pglite` and `.data/admin-pg` when no explicit driver/path is configured. | Local development and isolated CI. A serverless local filesystem is unsuitable for durable production data. |
 | Aurora PostgreSQL Data API | Main supports `aurora-data-api` with `AWS_REGION`, `ADMIN_DB_RESOURCE_ARN`, `ADMIN_DB_SECRET_ARN` and `ADMIN_DB_NAME`. The AWS SDK passes the Data API transaction ID through the work unit. | Adapter exists. Live Aurora, scoped permissions, production data migration and restore are unverified. |
-| Neon PostgreSQL | Draft #14 adds `neon`. Use a pooled `ADMIN_DATABASE_URL` for application requests and a direct `ADMIN_DATABASE_DIRECT_URL` for explicit migration/bootstrap. The WSS adapter pins all statements in a transaction to one client and closes it after use. | Read-only Neon metadata verified a Free project in Frankfurt, PostgreSQL 18, with a default production branch, integration-review and an isolated restore branch. No production cutover is established. |
+| Neon PostgreSQL | Draft #14 adds `neon`. Use a pooled `ADMIN_DATABASE_URL` for application requests and a direct `ADMIN_DATABASE_DIRECT_URL` for explicit migration/bootstrap. The WSS adapter pins all statements in a transaction to one client and closes it after use. | November 29 read-only project metadata confirms PostgreSQL 18 in Frankfurt. The November 22 preflight recorded the Free plan and separate production, integration-review and restore branches. Production cutover remains unverified. |
 
 The Neon draft requires an explicit driver in production and validates Neon URLs
 and TLS modes. The dedicated recovery tooling separately requires the reviewed
@@ -48,8 +54,10 @@ References: [Amplify SSR environment settings](https://docs.aws.amazon.com/ampli
 
 The production Amplify app and Frankfurt recovery resources operate in separate
 regions and have separate roles. The Frankfurt CloudFormation vault stack and
-expired runner stack are present in the read-only inventory. The proposed
-replacement and private portfolio media bucket belong to separate reviews.
+expired runner stack were present in the November 22 preflight. Later that day,
+R2 teardown completed and the vault was retained. The November 22 replacement
+window has elapsed. See [the recovery checkpoint](recovery.md#november-22-cleanup-checkpoint)
+for the last evidence on those resources.
 
 ```mermaid
 flowchart LR

@@ -64,7 +64,7 @@ version, change compatibility and after-state ledger.
 
 ## Neon isolation and capacity
 
-The connected project reported Free, PostgreSQL 18 and a Frankfurt region.
+The November 22 preflight recorded the Free plan. The November 29 read-only project lookup confirmed PostgreSQL 18 in Frankfurt.
 It contains a default production branch, a separate integration-review branch
 and a reviewed isolated restore branch. Verify branch, compute, database and
 role together. A branch created from parent data can contain historical

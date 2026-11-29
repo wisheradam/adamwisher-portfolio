@@ -16,10 +16,27 @@ a public route uses depends on that route's publication and cutover code.
 | [Development history](history.md) | Trace implementation, defects, PRs and historical CI |
 | [Current status and roadmap](status.md) | Identify release, recovery and operational dependencies |
 
+## Product and engineering references
+
+Use [PRODUCT.md](../../PRODUCT.md#product-ecosystem) for Admin scope,
+[METRICS.md](../../METRICS.md#admin-console-reliability) for reliability and
+acceptance, and [ROADMAP.md](../../ROADMAP.md#initiative-register) for priorities
+and sequencing. RD-02 through RD-06 cover runtime, recovery, storage, cutover
+and editorial acceptance. Use the [administrator persona](../../customers/personas/administrator.md)
+and [usability protocols](../../customers/usability-tests/README.md) to plan
+editorial sessions. The persona remains a hypothesis.
+
+[AGENTS.md](../../AGENTS.md) and the [repository Engineering Skills](../../.agents/skills)
+govern engineering work. Follow [Implementation](../../workflows/ship-and-learn/implementation.md),
+[Release Readiness](../../workflows/ship-and-learn/release-readiness.md),
+[Production Validation](../../workflows/ship-and-learn/production-validation.md)
+and [Impact Measurement](../../workflows/ship-and-learn/impact-measurement.md)
+for candidate, release and outcome evidence.
+
 ## Scope and maintenance
 
 The implementation reference is the GitHub `main` tree at
-[`ae1113d`](https://github.com/wisheradam/adamwisher-portfolio/commit/ae1113dd084301613233934fdcd225eb1895a5a9).
+[`4a6b6f9`](https://github.com/wisheradam/adamwisher-portfolio/commit/4a6b6f9c6441fe82a4836f653f1fa03a30175c31), reviewed November 29, 2026. The Admin runtime and test workflow have no changes since the previous handbook baseline.
 The operations and history guides identify the separate deployed revision and open
 drafts. [Earlier Admin notes](../admin-console.md) retain their stage-by-stage
 evidence, and the [SEO guide](../seo.md) covers the public metadata contract.
