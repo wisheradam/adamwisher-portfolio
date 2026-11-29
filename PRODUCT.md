@@ -138,6 +138,8 @@ The documented direction is to consolidate durable data and media workflows, val
 
 ## Product Governance
 
+Use the [product workflow playbooks](workflows/README.md) for repeatable product decisions and handoffs.
+
 Adam Wisher is the decision owner for positioning, publication and confidentiality policy, priorities, and production authorization. Proposed workflow for product changes is to record the audience job, evidence, expected outcome, scope, and decision owner before implementation. Technical choices follow repository governance and the authorized task. Admin permissions apply separately to runtime content operations. [Engineering instructions](AGENTS.md) · [Role matrix](lib/admin/permissions.ts)
 
 Maintain this document as the canonical product context for people and agents. Update it when the owner approves a material change in audience, product direction, scope, or product constraints, and cite the decision or observation. Keep implementation details in their owning documents. Store future customer evidence with provenance and access controls, and link approved summaries from the relevant product decisions.
