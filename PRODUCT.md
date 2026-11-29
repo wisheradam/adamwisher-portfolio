@@ -123,7 +123,7 @@ The documented direction is to consolidate durable data and media workflows, val
 2. Establish an Ask Adam evaluation set that checks factual support, citation alignment, refusals, and help finding a relevant case study.
 3. Agree on privacy-conscious measures and decide whether public Apps & Tools, History, or specific protected review journeys have enough audience value to prioritize.
 
-A future `ROADMAP.md` can hold approved sequencing, dependencies, owners, and decision dates. No dates or commitments are assigned here.
+[ROADMAP.md](ROADMAP.md) owns sequencing, dependencies, initiative ownership and milestone decisions.
 
 ## Product Risks
 
