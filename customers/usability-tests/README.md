@@ -1,0 +1,3 @@
+# Human usability testing
+
+Use the [scenario catalog](scenarios.md) and [run template](template.md) before and after significant UX changes when authorized. Freeze prompts, success, allowed first actions, timing and timeout before a run. Recruit against [METRICS.md profiles](../../METRICS.md#registry-conventions) and report observed sample and coverage by audience and device rather than assuming compliance. Review desktop, tablet, mobile, keyboard and touch as applicable with assistive technology and reduced motion. Real participants and automated Playwright exercise different evidence. Record automation as controlled engineering acceptance, never as participant behavior.

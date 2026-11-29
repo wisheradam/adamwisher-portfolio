@@ -1,5 +1,55 @@
 # Neon PostgreSQL Free integration
 
+## Candidate review — November 29, 2026
+
+This candidate synchronizes the existing Draft #14 branch with
+[`7a79adbf`](https://github.com/wisheradam/adamwisher-portfolio/commit/7a79adbf1be397e84446830fe8854e1faeac137b).
+Amplify job 63 succeeded on that main revision and Auto Build was enabled.
+The inspected app webhook list was empty. The candidate is not the deployed
+revision. Draft #16 remains separate and needs its own base reconciliation and
+verification after #14 advances.
+
+| Gate | Current evidence and disposition |
+| --- | --- |
+| Neon control plane | Read-only metadata confirms the existing Frankfurt PostgreSQL 18 project and three branches. The project reported a 1 GiB branch logical-size limit and six-hour history retention; read-write computes were idle, with maxima of 2, 2 and 0.25 CU. This is a configuration snapshot, not billing, authentication, grants or table inventory. Preserve the approved Free plan. |
+| Isolated live application | Direct TLS and WSS authentication, cold starts, migrations with tracking and drift protection, transaction outcomes, persistence after restart, sessions, RBAC/CSRF, concurrency, audit and all applicable publication/cutover checks remain open on an authorized live application runner. The historical WSS query, SQL API checks and simulated tests establish only their own scopes. |
+| Synthetic source and target | The integration branch reported one database and the restore branch reported its dedicated target alongside the default database. The expected dedicated synthetic source was absent from the integration branch inventory. Repeat privately approved target-local emptiness and effective-privilege checks before restore. Control-plane listings do not prove isolation or provenance. |
+| Independent recovery | Frankfurt inventory found the retained vault, AES256 default encryption, versioning, public-access blocks and one current recovery-key version by metadata. The only observed object version was the prior code bundle. No database recovery archive, live transactional restore or restored-app evidence is available. |
+| Infrastructure, cleanup and cost | The account matched the reviewed account. The retained stack was present, four matching historical stacks were deleted and no active tagged recovery instance was returned. November 22 R2 teardown evidence is in the [handbook](admin-console/recovery.md#november-22-cleanup-checkpoint). No runner was created for this review. The seven-day tagged cost query returned estimated zero and does not establish a cumulative bound, actual charges, or tag coverage. |
+| Production source inventory | Separate source-controlled content, possible historical SQLite and PGlite stores, Amplify-local state, owner-held exports and media. In private read-only inventory record provenance, period, counts by users/roles, Draft/Published, audit and media references, checksums where authorized and duplicates/conflicts. Inaccessible stores remain unknown. Import or cutover requires reviewed reconciliation and separate independent backup and restore of applicable real sources. |
+| Release | This combined runtime/recovery branch has no verified independently releasable production slice. Its production DB access requires an explicit driver. Static Work behavior and an isolated CI pass do not establish compatibility for every Admin request on current hosting. Use [RD-02–RD-06](../ROADMAP.md#initiative-register), [release gates](../METRICS.md#release-quality-gates) and [Release Readiness](../workflows/ship-and-learn/release-readiness.md). G04 and G10 evidence is incomplete for the planned transition, G11 is candidate specific, and G12 requires separate owner decisions. Review G01–G12 against exact scope before release. |
+
+### Next approval package
+
+Use the [recovery runbook](neon-ec2-recovery.md) and [reviewed synthetic source](neon-synthetic-source.md)
+with an approved private AWS/DBA operator session and independent cleanup access.
+The previous runner approval expired. Reuse the retained vault and identity under
+verified ownership and read-only key binding. Do not initialize a replacement key.
+
+1. Confirm cumulative spend from attributable billing or an owner-accepted
+   conservative bound. Confirm remaining room for the $2 incremental and $5
+   cumulative ceilings, including retained charges and cleanup. Update current
+   rate, usage and duration in the private plan.
+2. Bind the exact candidate archive and immutable version, approved AMI,
+   endpoint addresses, retained vault and key receipts, an expiry within eight
+   hours, and teardown ownership. In the private environment run
+   `python3 scripts/neon-ec2-control.py plan --stage provision --plan PRIVATE_PLAN`.
+   Review its output locally. The exact executable fingerprint is pending those
+   bindings. Seek fresh runner approval and the separate synthetic source/role
+   authorization. No placeholder or historical digest grants permission.
+3. Use the separately authorized synthetic source based on `template0`. Confirm
+   effective permissions and reviewed 17-table fingerprints, and revalidate the
+   isolated target before restore. The owner activates temporary secrets through
+   the approved private path. The observed runtime fingerprint gates recovery
+   and restored-app acceptance. Retain only redacted evidence with the exact
+   candidate, archive VersionId, integrity, restore and restart results.
+4. Obtain the applicable ownership-bound cleanup authorization and verify
+   removal of the disposable cloud resources, role revocation and ended
+   sessions. Preserve the vault, identity and restore database. Recovery
+   evidence does not substitute for separately approved production-source
+   backup and cutover. Plan code/configuration rollback and reconcile data/media
+   writes separately.
+
 ## Follow-up review — November 16, 2026
 
 Merged released main `ae1113dd084301613233934fdcd225eb1895a5a9` into the

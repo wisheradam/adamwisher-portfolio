@@ -7,6 +7,13 @@ protected Projects, and a server-backed Admin Console. Follow the owner's Projec
 Instructions and the authorized task scope. Inspect current code before editing;
 preserve architecture, existing data, URLs, and unrelated work.
 
+Read [PRODUCT.md](PRODUCT.md) for the canonical product purpose, audience, scope,
+and evidence before making product-facing decisions. See [METRICS.md](METRICS.md)
+for product success criteria and measurement definitions. See [ROADMAP.md](ROADMAP.md)
+for initiative priorities, dependencies, and milestones. Consult the
+[customer evidence framework](customers/README.md) and the
+[product workflow playbooks](workflows/README.md) for evidence-dependent product work.
+
 - Stack: Next.js 15 App Router, React 19, strict TypeScript, Tailwind CSS 3,
   Framer Motion, PostgreSQL-compatible PGlite locally and Aurora RDS Data API as
   the remote adapter. Use Node.js 20 (the CI version) and the npm lockfile.
@@ -87,10 +94,11 @@ additional service-specific conventions; never copy actual credentials into Git.
   structured modules, then publication snapshots. No ORM migration CLI is used.
 - Run `npm run admin:migrate` only against the explicitly selected environment.
   `scripts/admin-migrate.mjs` sorts numbered SQL files, splits statements on
-  semicolons, and executes each file in a transaction. It skips successful versions in `admin_schema_migrations`, pins checksums
-  (including trusted legacy entries), and rejects later checksum drift.
-  Ledger checks and SQL execute under a transaction and table lock. New migrations must be rerunnable and compatible with this
-  parser. Do not assume procedural SQL containing semicolons will work.
+  semicolons, and executes each file in a transaction. This candidate skips
+  applied versions, pins checksums for trusted legacy ledger entries, and rejects
+  checksum drift. Ledger checks and SQL execute under a transaction and table
+  lock. New migrations must be rerunnable and compatible with the parser.
+  Do not assume procedural SQL containing semicolons will work.
 - Add numbered migrations; do not rewrite applied migrations or remove data.
   Preserve IDs, relationships, provenance and audit history. Use additive,
   backwards-compatible changes and a single migration runner. Never migrate on
@@ -102,11 +110,14 @@ additional service-specific conventions; never copy actual credentials into Git.
   audit/snapshot failures must roll everything back.
 - Neon uses `ADMIN_DATABASE_DRIVER=neon`, TLS `ADMIN_DATABASE_URL` at runtime,
   and a direct `ADMIN_DATABASE_DIRECT_URL` for explicit CLI migrations/bootstrap.
-  Missing production driver configuration fails closed on database access.
+  Verify the applicable driver on the exact deployed revision. This candidate
+  fails closed on production database access without an explicit driver.
   PGlite defaults to `.data/admin-pg`; set a separate `ADMIN_DB_PATH` for tests.
   Aurora uses `ADMIN_DATABASE_DRIVER=aurora-data-api` and server-side
   `ADMIN_DB_RESOURCE_ARN`, `ADMIN_DB_SECRET_ARN`, `ADMIN_DB_NAME`, `AWS_REGION`.
-  The adapter's presence is not evidence of live Aurora validation.
+  Live acceptance is separate from repository support. See the
+  [Neon review](docs/neon-postgresql.md#candidate-review--november-29-2026)
+  for the candidate and production boundaries.
 - For a fresh isolated review store, explicitly run `npm run admin:migrate`,
   then `npm run admin:bootstrap` with `ADMIN_BOOTSTRAP_EMAIL` and a matching
   scrypt `ADMIN_PASSWORD_HASH`. Bootstrap does not reset existing users.

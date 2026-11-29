@@ -124,4 +124,3 @@ not claimed. The total temporary rehearsal plan remains $2 planned + $3 continge
 within the $5 planning ceiling, not an AWS-enforced spending cap. No compute was provisioned.
 
 PR #14 remains Draft. No merge, deployment, production change or Neon plan upgrade.
-
