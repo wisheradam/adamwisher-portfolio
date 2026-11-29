@@ -54,6 +54,8 @@ Report coverage as observed scored IDs / applicable scored IDs overall and per c
 
 ## Registry conventions
 
+Use the [customer evidence framework](customers/README.md) for participant research and public-safe evidence linked to this registry.
+
 Each row inherits its category objective and the profile’s responsible role, environment, evidence source, instrumentation, minimum and frequency. Baseline and initial status are **unknown / NOT MEASURED** for every ID unless an actual registry observation is recorded. Discovery smoke results are evidence inventory only. Record metric ID/version, environment, dataset or fixture version, SHA if relevant, date/window, numerator and denominator, raw result/unit, threshold, status, evidence link, exclusions and limitations.
 
 - **Rate** = 100 × named successes / eligible opportunities. **Checklist** = 100 × passed required checks / all applicable checks, with skipped required checks missing evidence. **Mean**, **median** and **p95** use eligible observations. For percentiles use nearest rank (sort ascending, select ceiling of percentile × n) unless the official field data source defines the estimator. Rate denominators of zero are unavailable.

@@ -10,7 +10,8 @@ preserve architecture, existing data, URLs, and unrelated work.
 Read [PRODUCT.md](PRODUCT.md) for the canonical product purpose, audience, scope,
 and evidence before making product-facing decisions. See [METRICS.md](METRICS.md)
 for product success criteria and measurement definitions. See [ROADMAP.md](ROADMAP.md)
-for initiative priorities, dependencies, and milestones.
+for initiative priorities, dependencies, and milestones. Consult the
+[customer evidence framework](customers/README.md) for evidence-dependent product work.
 
 - Stack: Next.js 15 App Router, React 19, strict TypeScript, Tailwind CSS 3,
   Framer Motion, PostgreSQL-compatible PGlite locally and Aurora RDS Data API as

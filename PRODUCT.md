@@ -25,7 +25,7 @@ Help people understand the problems Adam takes on, how he approaches them, and w
 
 ## User Personas
 
-These are jobs inferred from available journeys and permissions. Their frequency, order of priority, and decision criteria are unvalidated hypotheses. No customer interview or usage dataset was used for this revision.
+These are jobs inferred from available journeys and permissions. Their frequency, order of priority, and decision criteria are unvalidated hypotheses. No customer interview or usage dataset was used for this revision. See the [persona hypotheses and evidence framework](customers/README.md).
 
 | Persona | Job to Be Done | Evidence informing the hypothesis | How to validate |
 | --- | --- | --- | --- |
