@@ -15,7 +15,59 @@ names and table counts cannot establish provenance. The earlier conditional
 Do not create the branch or database in this review. The existing target must
 remain independently empty until an approved restore.
 
+## Approved source architecture — December 2, 2026
+
+The owner approved schema-only creation using the independent restore branch as
+the schema source, subject to isolation and Free-plan checks. The table above
+records the original decision. The archived `integration-review` branch has
+`production` as its parent. Accessing that branch can unarchive its ancestors,
+so both branches are outside this rehearsal. The existing restore branch is an
+independent, non-default PostgreSQL 18 root. Its archived state and lineage were
+confirmed in the Neon control plane. The organization reports the Free plan.
+
+Use Neon Console **Schema only**, or the Neon API's explicit `schema-only`
+initialization, with the existing restore branch selected as the schema source.
+The resulting branch must be an independent root with no parent ID and must
+not become the default. Confirm the third root slot is still available before
+creation. The connected branch-creation tool only supports copying parent data.
+Record the new branch ID and direct compute hostname from the control plane,
+and confirm that the restore target is still isolated. The isolated restore
+root returned PostgreSQL 18.7 on a catalog-only query and moved to `ready`.
+The query confirmed the dedicated restore database exists. It did not inspect
+its contents or establish emptiness. The Console returned to the filled form
+after submission both before and after activation. The control plane showed no
+new branch, with `production` and `integration-review` still archived. Check
+the branch inventory before any further attempt to avoid duplicates. If the
+Console cannot complete creation, use the private authenticated Neon operator
+environment with Neon CLI 4.9.0 or later, which supports suppressing credentials:
+
+```sh
+neon branches create --project-id shy-breeze-43898017 \
+  --parent br-withered-wildflower-b9dm0qs3 \
+  --name integration-source-pr14-7955d1df --schema-only --no-secrets
+```
+
+The Create branch API alternative must set `branch.init_source: schema-only`
+and the same isolated restore branch ID as `branch.parent_id`. Verify the
+returned lineage and direct endpoint before updating runtime pins. See
+[Neon schema-only branching](https://neon.com/docs/guides/branching-schema-only)
+and [Neon CLI branch creation](https://neon.com/docs/cli/branches#create).
+
+After creation, use the dedicated `template0` database and the catalog,
+privilege, fixture and provenance checks below. Update the exact source branch
+and endpoint pins in the EC2 plan, protocol, synthetic scope and restored-app
+guard, together with their regression cases. Keep the restore target pinned.
+Rebuild the recovery artifact from the verified revision and use the actual
+immutable object version, fresh endpoint DNS answers and reviewed expiry in
+the provisioning package. Historical manifests and fingerprints do not approve
+the new source, runner, live recovery or cleanup. The approved estimate for the
+existing one-runner scope is $0.50–$1.50 per run. Revisit the estimate if scope
+or expected costs materially change. Preserve the retained vault and identity.
+
 ## Single setup approval
+
+The following sequence records the original setup package. Use the current
+branch and cost decision above when preparing its replacement.
 
 Review [the exact manifest](neon-synthetic-source-approval.json) and verify its
 SHA-256 with `sha256sum docs/neon-synthetic-source-approval.json`. This is a
