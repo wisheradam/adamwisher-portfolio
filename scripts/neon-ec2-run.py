@@ -9,7 +9,8 @@ def validate_services(plan,config,services):
  # Only Linux/EC2 accepts a reviewed hostaddr pin. The shared macOS validator is unchanged.
  checked=configparser.ConfigParser(interpolation=None)
  for section in services.sections():checked[section]={k:v for k,v in services[section].items() if k!='hostaddr'}
- a.core.validate_plan({**plan,**config,'target_endpoint':plan['target_endpoint'].split('.')[0]},checked)
+ a.core.validate_plan({**plan,**config,'target_endpoint':plan['target_endpoint'].split('.')[0]},checked,
+                      source_branch=a.protocol.SOURCE_BRANCH,source_endpoint=a.protocol.SOURCE_ENDPOINT.split('.')[0])
  for side in ['source','target']:
   service=services[config[side+'_service']]
   a.core.require(service['host']==plan[side+'_endpoint'] and service['dbname']==plan[side+'_database'],'Database identity mismatch')

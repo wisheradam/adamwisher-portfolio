@@ -35,10 +35,10 @@ def private_file(path):
     return path
 
 
-def validate_plan(c, services):
-    require(c['source_branch'] == SOURCE_BRANCH, 'Source must be existing integration-review.')
+def validate_plan(c, services, *, source_branch=SOURCE_BRANCH, source_endpoint=SOURCE_ENDPOINT):
+    require(c['source_branch'] == source_branch, 'Unexpected source branch.')
     require(c['target_branch'].startswith('br-') and c['target_branch'] not in
-            [SOURCE_BRANCH, PRODUCTION_BRANCH], 'Target must be a different isolated branch.')
+            [source_branch, SOURCE_BRANCH, PRODUCTION_BRANCH], 'Target must be a different isolated branch.')
     require(all(re.fullmatch(r'[a-z][a-z0-9_]{0,63}', c[k]) for k in ['source_service','target_service']), 'Use simple service names without connection parameters.')
     require(c['source_service'] != c['target_service'], 'Services must differ.')
     source, target = services[c['source_service']], services[c['target_service']]
@@ -51,7 +51,7 @@ def validate_plan(c, services):
                 'Use a direct Neon endpoint; pooled and custom hosts are prohibited.')
         require('-pooler.' not in service['host'], 'Use direct endpoints.')
         require(all(service.get(k) for k in ['host', 'dbname', 'user']), 'Incomplete service entry.')
-    require(source['host'].startswith(SOURCE_ENDPOINT + '.'), 'Unexpected source endpoint.')
+    require(source['host'].startswith(source_endpoint + '.'), 'Unexpected source endpoint.')
     require(source['host'] != target['host'], 'Source and target endpoints must differ.')
     require(c['target_endpoint'] == target['host'].split('.')[0], 'Target endpoint pin mismatch.')
     require(re.fullmatch(r'age1[0-9a-z]+', c['recipient']), 'Use an age X25519 public recipient.')

@@ -1,7 +1,7 @@
 import {strict as assert} from 'node:assert';
 import {createHash} from 'node:crypto';
 import {verifyAcceptance} from './neon-recovery-acceptance-guard.mjs';
-const plan={source_branch:'br-wispy-darkness-b91vydbj',target_branch:'br-isolated',target_endpoint:'ep-isolated.c-7.eu-central-1.aws.neon.tech',target_database:'isolated'};
+const plan={source_branch:'br-noisy-salad-bh3vuf6j',target_branch:'br-isolated',target_endpoint:'ep-isolated.c-7.eu-central-1.aws.neon.tech',target_database:'isolated'};
 const raw=JSON.stringify(plan),fingerprint=createHash('sha256').update(raw).digest('hex');
 const receipt={status:'MATCH',fingerprint,target_endpoint:plan.target_endpoint,target_branch:plan.target_branch,target_database:plan.target_database};
 const env={RECOVERY_APPROVED_PLAN:raw,RECOVERY_CONFIGURATION:JSON.stringify({app_database_url:`postgresql://synthetic:synthetic@${plan.target_endpoint}/isolated?sslmode=verify-full`})};

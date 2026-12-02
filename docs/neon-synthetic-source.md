@@ -15,7 +15,26 @@ names and table counts cannot establish provenance. The earlier conditional
 Do not create the branch or database in this review. The existing target must
 remain independently empty until an approved restore.
 
-## Approved source architecture — December 2, 2026
+## Approved isolated source — December 2, 2026
+
+Neon returned HTTP 412 for schema-only creation because the project contains
+the legacy web-access role that owns the existing restore database. The
+owner approved a separate Neon Free project instead. The provisioned project
+`adamwisher-pr14-recovery-source` (`shiny-credit-38023070`) is in Frankfurt with
+PostgreSQL 18. Its only branch, `integration-source` (`br-noisy-salad-bh3vuf6j`),
+has no parent. Its direct compute is
+`ep-misty-wildflower-bh64dgp7.c-10.eu-central-1.aws.neon.tech` (0.25 CU).
+The dedicated `recovery_synthetic_source_pr14_7955d1df` database was created
+from `template0`. The catalog reports PostgreSQL 18.7 and zero user relations
+before seeding. The existing restore project, database and owning role are
+retained. No data was copied from the existing project.
+
+Use the separate-project source and the original isolated restore target
+in the next approval package. Migrations, fixtures, temporary roles, trusted
+runner credentials and live rehearsal still require the applicable checks
+and exact approval fingerprints. The SQL API result is catalog evidence only.
+
+### Superseded schema-only attempt
 
 The owner approved schema-only creation using the independent restore branch as
 the schema source, subject to isolation and Free-plan checks. The table above

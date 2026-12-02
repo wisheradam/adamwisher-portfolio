@@ -5,7 +5,7 @@ from unittest.mock import patch
 def load(name,file):
  s=importlib.util.spec_from_file_location(name,'scripts/'+file+'.py');m=importlib.util.module_from_spec(s);s.loader.exec_module(m);return m
 r=load('run','neon-ec2-run');p=r.a.protocol
-PLAN=dict(account='533267008693',region='eu-central-1',source_branch='br-wispy-darkness-b91vydbj',target_branch='br-isolated',source_endpoint='ep-morning-dew-b97in9dm.c-7.eu-central-1.aws.neon.tech',target_endpoint='ep-isolated.c-7.eu-central-1.aws.neon.tech',source_cidr='1.2.3.4/32',target_cidr='1.2.3.5/32',source_dns_answers=['1.2.3.4','1.2.3.5','1.2.3.6'],target_dns_answers=['1.2.3.4','1.2.3.5','1.2.3.6'],source_service='source',target_service='target',source_database='neondb',target_database='recovery',target_role='restore_only',recipient='age1synthetic')
+PLAN=dict(account='533267008693',region='eu-central-1',source_branch='br-noisy-salad-bh3vuf6j',target_branch='br-isolated',source_endpoint='ep-misty-wildflower-bh64dgp7.c-10.eu-central-1.aws.neon.tech',target_endpoint='ep-isolated.c-7.eu-central-1.aws.neon.tech',source_cidr='1.2.3.4/32',target_cidr='1.2.3.5/32',source_dns_answers=['1.2.3.4','1.2.3.5','1.2.3.6'],target_dns_answers=['1.2.3.4','1.2.3.5','1.2.3.6'],source_service='source',target_service='target',source_database='neondb',target_database='recovery',target_role='restore_only',recipient='age1synthetic')
 class DNS(unittest.TestCase):
  def setUp(self):self.plan=copy.deepcopy(PLAN)
  def test_full_answer_set_order_is_irrelevant(self):p.verify_dns(self.plan,lambda h:('',[],['1.2.3.6','1.2.3.4','1.2.3.5']))

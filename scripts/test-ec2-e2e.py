@@ -57,7 +57,7 @@ class E2E(unittest.TestCase):
     aws=AWS();adapter=a.Adapter(aws,plan,cfg,runtime)
     adapter.verify_independent_key()
     with self.assertRaises(RuntimeError):run([str(bin/'psql'),'-XqAtw','-v','ON_ERROR_STOP=1','-U','synthetic_nonexistent_role','-d','service=source'],b'SELECT 1;')
-    protocol_plan={**plan,'source_branch':'br-wispy-darkness-b91vydbj','source_database':database,
+    protocol_plan={**plan,'source_branch':'br-noisy-salad-bh3vuf6j','source_database':database,
                    'source_role':reader,'source_endpoint':a.scope.SOURCE_ENDPOINT,'target_endpoint':a.scope.TARGET_ENDPOINT,
                    'target_database':a.scope.TARGET_DATABASE,'target_branch':a.scope.TARGET_BRANCH,'target_role':a.scope.TARGET_ROLE,
                    'synthetic_scope':{'provenance_sha256':hashlib.sha256(fixture).hexdigest(),

@@ -1,6 +1,6 @@
 import contextlib,copy,importlib.util,unittest
 s=importlib.util.spec_from_file_location('p','scripts/neon-ec2-protocol.py');p=importlib.util.module_from_spec(s);s.loader.exec_module(p)
-PLAN=dict(account='533267008693',region='eu-central-1',source_branch='br-wispy-darkness-b91vydbj',target_branch='br-isolated',source_endpoint='ep-morning-dew-b97in9dm.c-7.eu-central-1.aws.neon.tech',target_endpoint='ep-isolated.c-7.eu-central-1.aws.neon.tech',source_cidr='1.2.3.4/32',target_cidr='1.2.3.5/32')
+PLAN=dict(account='533267008693',region='eu-central-1',source_branch='br-noisy-salad-bh3vuf6j',target_branch='br-isolated',source_endpoint='ep-misty-wildflower-bh64dgp7.c-10.eu-central-1.aws.neon.tech',target_endpoint='ep-isolated.c-7.eu-central-1.aws.neon.tech',source_cidr='1.2.3.4/32',target_cidr='1.2.3.5/32')
 class Adapter:
  def __init__(self,fail=None): self.fail=fail;self.cleaned=False;self.writes=0;self.retained={'v1':b'synthetic-encrypted'};self.key=b'independent';self.orphans=[]
  def check(self,name):
@@ -39,6 +39,11 @@ class Tests(unittest.TestCase):
   with self.assertRaises(p.Stop):p.fingerprint(c)
  def test_production_endpoint_mismatch(self):
   with self.assertRaises(p.Stop):p.fingerprint(dict(PLAN,target_endpoint='ep-gentle-firefly-b9rgczs1.c-7.eu-central-1.aws.neon.tech'))
+ def test_retired_source_rejected_in_both_directions(self):
+  for side in ['source','target']:
+   for field,value in [('branch','br-wispy-darkness-b91vydbj'),('endpoint','ep-morning-dew-b97in9dm.c-7.eu-central-1.aws.neon.tech')]:
+    with self.subTest(side=side,field=field), self.assertRaises(p.Stop):
+     p.fingerprint({**PLAN,side+'_'+field:value})
  def test_dns_change(self):
   with self.assertRaises(p.Stop):p.verify_dns(PLAN,lambda h:('','',['9.9.9.9']))
  def test_teardown_survival(self):
