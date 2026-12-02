@@ -34,6 +34,13 @@ in the next approval package. Migrations, fixtures, temporary roles, trusted
 runner credentials and live rehearsal still require the applicable checks
 and exact approval fingerprints. The SQL API result is catalog evidence only.
 
+### Source setup and runner checkpoints
+
+1. Match the exact passing candidate SHA and the checksums in the [isolated setup manifest](neon-synthetic-source-setup.json). Recheck the source project, direct hostname, database, `template0` provenance, and empty catalog. Approve this source-only setup separately before writing. Run the normal `npm run admin:migrate` with `ADMIN_DATABASE_DRIVER=neon` and a private direct TLS credential scoped to the exact source database. Verify all five ledger checksums and apply `scripts/neon-synthetic-fixture.sql` with `psql -X -w -v ON_ERROR_STOP=1 --file`. Stop on drift or a partial setup and reconcile the catalog before retrying. The approved fixture has no real login material.
+2. Verify the 17-table inventory and compare the normalized schema and row digests with the independent `synthetic_reference` JSON in exact-HEAD Portfolio CI. That reference uses disposable PostgreSQL 18, `template0`, UTF8 and `C.UTF-8`. Match the `pg_dump` version and confirm effective grants across every connectable database, including inherited and PUBLIC grants. The setup manifest contains no credentials. Credential creation or activation still uses the approved private operator flow.
+3. Preserve the retained vault and key. Build a code-only archive from the passing exact SHA. The historical runbook requires B approval before uploading a code object. If the object's VersionId must be included in the runner fingerprint, obtain explicit approval for the code-object upload as a separate step before assembling that fingerprint. Do not substitute a previous artifact. The runner package binds the retained vault receipt and key version, the new immutable artifact, native DNS answer sets and `/32` pins, the verified AMI, an expiry at most eight hours away, and independent cleanup access. Apply the approved $0.50–$1.50 estimate without requiring attributable historical spend.
+4. Obtain the exact runner, runtime and teardown approvals in sequence. Keep the writer inactive during the recovery snapshot. The source read-only role remains bound to the dedicated source database and the existing isolated target remains the restore destination. Keep the previous project and production outside source setup.
+
 ### Superseded schema-only attempt
 
 The owner approved schema-only creation using the independent restore branch as
@@ -83,7 +90,7 @@ the new source, runner, live recovery or cleanup. The approved estimate for the
 existing one-runner scope is $0.50–$1.50 per run. Revisit the estimate if scope
 or expected costs materially change. Preserve the retained vault and identity.
 
-## Single setup approval
+## Historical setup approval (superseded)
 
 The following sequence records the original setup package. Use the current
 branch and cost decision above when preparing its replacement.

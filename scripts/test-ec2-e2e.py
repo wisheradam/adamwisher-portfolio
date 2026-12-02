@@ -32,7 +32,8 @@ class E2E(unittest.TestCase):
    try:
     run(['docker','exec','-i',container,'psql','-XqAt','-v','ON_ERROR_STOP=1','-U','postgres'],f"CREATE ROLE neon_superuser; CREATE ROLE {reader} LOGIN CONNECTION LIMIT 2 PASSWORD 'isolated-ci-only'; CREATE ROLE recovery_target LOGIN CONNECTION LIMIT 1 PASSWORD 'isolated-ci-only';".encode())
     for name in [database,'synthetic_restore']:
-     run(['docker','exec',container,'createdb','-U','postgres',name])
+     run(['docker','exec',container,'createdb','-U','postgres','--template=template0',
+          '--encoding=UTF8','--locale=C.UTF-8',name])
     run(['docker','exec',container,'psql','-XqAt','-v','ON_ERROR_STOP=1','-U','postgres','-c','ALTER DATABASE synthetic_restore OWNER TO recovery_target'])
     service=''.join('['+k+']\nhost=synthetic-pin-proof.invalid\nhostaddr=127.0.0.1\nuser=postgres\npassword=isolated-ci-only\ndbname='+v+'\n' for k,v in [('source',database),('target','synthetic_restore')])
     def source_sql(sql):
@@ -99,6 +100,11 @@ class E2E(unittest.TestCase):
      new.integrity('source',snapshot)
      with self.assertRaises(RuntimeError):new.upload_encrypted(snapshot)
     new.abort_incomplete_uploads();self.assertFalse(aws.parts)
+    reference=protocol_plan['synthetic_scope']
+    version=run(['docker','exec',container,'pg_dump','--version']).decode().strip()
+    print(json.dumps({'synthetic_reference':{'client':version,'tables':len(a.scope.TABLES),
+          'encoding':'UTF8','locale':'C.UTF-8','fixture_sha256':reference['provenance_sha256'],
+          'schema_sha256':reference['schema_sha256'],'rows_sha256':reference['rows_sha256']}},sort_keys=True))
     print('Synthetic real PostgreSQL18/age restore and independent-adapter recovery passed; corrupt archive and interrupted upload rejected.')
    finally:
     os.environ['PATH']=env_path
