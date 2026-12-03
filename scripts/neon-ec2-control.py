@@ -113,7 +113,7 @@ def main():
    if not receipt.get('runner_deleted'):
     reconcile(cfn,plan,receipt,state_path,'runner')
     stack,resources=o.stack(cfn,plan,receipt,'runner',m.stacks()['runner'])
-    iam_receipt.extend(r for r in resources.values() if r['ResourceType'] in ['AWS::IAM::Role','AWS::IAM::InstanceProfile','AWS::Scheduler::Schedule','AWS::Scheduler::ScheduleGroup','AWS::SSM::Document','AWS::SecretsManager::Secret'])
+    iam_receipt.extend({'ResourceType':r['ResourceType'],'PhysicalResourceId':r['PhysicalResourceId']} for r in resources.values() if r['ResourceType'] in ['AWS::IAM::Role','AWS::IAM::InstanceProfile','AWS::Scheduler::Schedule','AWS::Scheduler::ScheduleGroup','AWS::SSM::Document','AWS::SecretsManager::Secret'])
     ec2_before=boto3.client('ec2',region_name=REGION)
     for r in resources.values():
      if r['ResourceType']=='AWS::EC2::Instance' and r.get('ResourceStatus')!='DELETE_COMPLETE':

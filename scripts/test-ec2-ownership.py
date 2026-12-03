@@ -222,6 +222,7 @@ class Cleanup(unittest.TestCase):
  proof=Tests.proof
  # Execute the real controller + retained-version checks with synthetic AWS APIs.
  def execute_cleanup(self,wrong_version=False,orphan=False,failure=False,interrupt=False,stack_present=False):
+  from datetime import datetime,timezone
   import sys
   plan=self.proof()
   if failure:plan.pop('retained');plan['failure_cleanup']=True
@@ -230,7 +231,7 @@ class Cleanup(unittest.TestCase):
   receipt={**self.receipt,'run_id':plan['run_id'],'intent':c.digest({k:plan[k] for k in ['account','region','run_id','vault_stack','runner_stack']}),'vault_outputs':self.out,'runner':{'stack_id':sid,'template_sha256':c.digest(c.m.stacks()['runner'])}}
   runner={'StackId':sid,'StackStatus':'ROLLBACK_COMPLETE'}
   self.cfn.describe_stacks.return_value={'Stacks':[{'StackId':sid,'StackStatus':'DELETE_FAILED' if stack_present else 'DELETE_COMPLETE'}]}
-  resources={'Role':{'LogicalResourceId':'Role','ResourceType':'AWS::IAM::Role','PhysicalResourceId':'synthetic-role'}}
+  resources={'Role':{'LogicalResourceId':'Role','ResourceType':'AWS::IAM::Role','PhysicalResourceId':'synthetic-role','LastUpdatedTimestamp':datetime.now(timezone.utc)}}
   ec2=MagicMock();ec2.get_paginator.return_value.paginate.return_value=[{'Volumes':[{}],'Reservations':[]}] if orphan else [{'Reservations':[]}]
   iam=MagicMock();missing=Exception();missing.response={'Error':{'Code':'NoSuchEntity'}};iam.get_role.side_effect=missing
   sts=MagicMock();sts.get_caller_identity.return_value={'Account':o.ACCOUNT}
