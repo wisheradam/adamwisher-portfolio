@@ -1,0 +1,41 @@
+{
+  "scope": "Owner approval required for source-only migration, synthetic fixture and limited reader setup",
+  "source": {
+    "project_id": "shiny-credit-38023070",
+    "branch_id": "br-noisy-salad-bh3vuf6j",
+    "endpoint": "ep-misty-wildflower-bh64dgp7.c-10.eu-central-1.aws.neon.tech",
+    "database": "recovery_synthetic_source_pr14_7955d1df",
+    "template": "template0",
+    "postgres_major": 18,
+    "encoding": "UTF8",
+    "locale": "C.UTF-8",
+    "expected_user_tables_before_migration": 0,
+    "expected_tables_after_migration": 17,
+    "reader_role": "recovery_synthetic_reader_pr14_7955d1df",
+    "reader_connection_limit": 2
+  },
+  "reference": {
+    "source": "Exact-HEAD Portfolio CI synthetic_reference output",
+    "bind_in_approval": [
+      "candidate_sha",
+      "setup_manifest_sha256",
+      "schema_sha256",
+      "rows_sha256",
+      "pg_dump_version"
+    ]
+  },
+  "input_sha256": {
+    "lib/admin/migrations/001_init.sql": "4f847c6d05fc5814311645813bccfac3d650d3ec367880f7e5039dee9fe5a666",
+    "lib/admin/migrations/002_security.sql": "34939e071b17e27e48270f4f19b2b7cd98dd1ea83612d0259ac11374cc39286b",
+    "lib/admin/migrations/003_apps_publishing.sql": "4f6d5e31fdfe9760dca454841710dcbd4056c34d42649edce93a84ccf3ad11db",
+    "lib/admin/migrations/004_modules.sql": "30c27327e65b8a4f2d72a5297a5041cc980371a54ec4e4e4dec56408f56b6701",
+    "lib/admin/migrations/005_publication_snapshots.sql": "017e94d8d2f44b26be9b206d648d93d2240d34c99f76a1cae2cfc780e850a010",
+    "scripts/neon-synthetic-fixture.sql": "b074858ebc13ace41b0e3ec98cae7bb19d71cfbebaca62d40c69063d63b28f83"
+  },
+  "excluded": [
+    "Changes to the existing portfolio project or restore database during source setup",
+    "Other databases, non-synthetic rows, production and integration-review",
+    "AWS provisioning, backup, restore, merge, deployment and cutover",
+    "Credential values in Work, Git, CI, artifacts or command lines"
+  ]
+}

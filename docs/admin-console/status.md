@@ -17,6 +17,12 @@ These checks leave authenticated production acceptance open.
 | Media | Main persists bytes to local storage. Draft #16 adds private S3 storage and publication-aware delivery. Production bucket policy, role, import, exact media-version recovery and live delivery are pending. |
 | Release | Stockholm Amplify main has Auto Build enabled. Review candidate, configuration rollout and rollback together, with separate production release authorization. |
 
+## Candidate evidence
+
+See the [November 29 candidate review](../neon-postgresql.md#candidate-review--november-29-2026)
+for the latest read-only observations, acceptance gaps, and fresh approval
+sequence. Historical observations above retain their original scope.
+
 ## Initiative dependencies
 
 [ROADMAP.md](../../ROADMAP.md#dependencies-and-earliest-safe-sequence) is the

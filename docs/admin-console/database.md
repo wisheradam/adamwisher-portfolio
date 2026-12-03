@@ -53,8 +53,8 @@ fails. See [publication and rollback](publication.md) for stale-edit behavior.
 
 ## Migration contracts
 
-On main, the explicit command runs each ordered file transactionally and
-records the version. Reruns replay the reviewed idempotent SQL. Draft #14
+On the deployed pre-Neon baseline, the explicit command runs each ordered file transactionally and
+records the version. Reruns replay the reviewed idempotent SQL. Draft #14’s candidate
 adds checksum validation, a transaction-scoped ledger lock and skips an
 applied version. A legacy row with a missing checksum is pinned to the
 reviewed file without replay. Do not modify historical files, run competing
