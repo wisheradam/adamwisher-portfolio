@@ -132,7 +132,7 @@ class Adapter:
   finally: stream.close()
   return name
  def authenticate(self,archive):
-  pipeline([['age','-d','-i',self.config['identity_file'],archive],['pg_restore','--list']],core.safe_env(self.config))
+  core.authenticate_archive(archive,self.config['identity_file'],core.safe_env(self.config))
  def restore_transactionally(self,archive):
   protocol.verify_dns(self.plan)
   pipeline([['age','-d','-i',self.config['identity_file'],archive],['pg_restore','-w','--single-transaction','--exit-on-error','--no-owner','--no-privileges','-d','service='+self.config['target_service']]],core.safe_env(self.config))

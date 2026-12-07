@@ -175,6 +175,17 @@ def pipeline(commands, env):
                 child.wait()
 
 
+def authenticate_archive(archive, identity_file, env, *, interactive=False):
+    # pg_restore --list reads the table of contents, not the full archive.
+    # Let age consume the complete ciphertext without retaining plaintext.
+    with open('/dev/tty' if interactive else os.devnull, 'wb') as errors:
+        result = subprocess.run(
+            ['age', '-d', '-i', identity_file, str(archive)],
+            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=errors, env=env,
+        )
+    require(result.returncode == 0, 'Archive authentication failed.')
+
+
 def fingerprint(c, side, snapshot=None):
     # Values stay inside PostgreSQL; only per-table digests enter private process memory.
     query = """SELECT format('SELECT json_build_array(%L,count(*),encode(sha256(convert_to(coalesce(string_agg(encode(sha256(convert_to(row_to_json(t)::text,''UTF8'')),''hex''), %L ORDER BY encode(sha256(convert_to(row_to_json(t)::text,''UTF8'')),''hex'')), %L),''UTF8'')),''hex'')) FROM %I.%I t;', n.nspname||'.'||c.relname, '', '', n.nspname,c.relname)
@@ -238,9 +249,9 @@ def rehearsal(c, approval, digest):
         pipeline([['pg_dump', '-w', '-Fc', '--no-owner', '--no-privileges', '--snapshot='+snapshot,
                    '-d', 'service='+c['source_service']], ['age', '-r', c['recipient'], '-o', str(archive)]], env)
         require(archive.stat().st_size > 0, 'Encrypted archive missing.')
-        # Authentication and archive format must validate BEFORE any target writes.
+        # Authenticate the whole archive before the transactional restore validates its format.
         # age prompts directly on /dev/tty; its private identity never becomes an argument value.
-        pipeline([['age', '-d', '-i', c['identity_file'], str(archive)], ['pg_restore', '--list']], env)
+        authenticate_archive(archive, c['identity_file'], env, interactive=True)
         holder.stdin.write(b'ROLLBACK;\n\\q\n');holder.stdin.flush();holder.wait();holder = None
         require(json.loads(sql(c, 'target', CATALOG))['relations'] == 0, 'Target is no longer empty.')
         pipeline([['age', '-d', '-i', c['identity_file'], str(archive)],

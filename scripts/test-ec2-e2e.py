@@ -95,6 +95,17 @@ class E2E(unittest.TestCase):
     Path(archive).write_bytes(Path(archive).read_bytes()[:-12])
     with self.assertRaises(RuntimeError):new.authenticate(archive)
     new.clean_private_temporary_storage();self.assertFalse(Path(archive).exists())
+    # A TOC-only consumer can close the pipe before age has authenticated the tail.
+    source_sql(b"CREATE TABLE payload AS SELECT string_agg(md5(i::text), '') AS data FROM generate_series(1, 32768) i;")
+    payload_dump=run([str(bin/'pg_dump'),'-w','-Fc','-t','public.payload','-d','service=seed'])
+    large_archive=independent/'large.age'
+    large_archive.write_bytes(run(['age','-r',recipient],payload_dump))
+    self.assertGreater(large_archive.stat().st_size,256*1024)
+    new.authenticate(large_archive)
+    large_archive.write_bytes(large_archive.read_bytes()[:-1])
+    with self.assertRaisesRegex(RuntimeError,'Archive authentication failed'):
+     new.authenticate(large_archive)
+    source_sql(b'DROP TABLE payload;')
     aws.failed=True
     with new.source_snapshot() as snapshot:
      new.integrity('source',snapshot)

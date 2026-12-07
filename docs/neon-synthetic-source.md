@@ -41,6 +41,32 @@ and exact approval fingerprints. The SQL API result is catalog evidence only.
 3. Preserve the retained vault and key. Build a code-only archive from the passing exact SHA. The historical runbook requires B approval before uploading a code object. If the object's VersionId must be included in the runner fingerprint, obtain explicit approval for the code-object upload as a separate step before assembling that fingerprint. Do not substitute a previous artifact. The runner package binds the retained vault receipt and key version, the new immutable artifact, native DNS answer sets and `/32` pins, the verified AMI, an expiry at most eight hours away, and independent cleanup access. Apply the approved $0.50–$1.50 estimate without requiring attributable historical spend.
 4. Obtain the exact runner, runtime and teardown approvals in sequence. Keep the writer inactive during the recovery snapshot. The source read-only role remains bound to the dedicated source database and the existing isolated target remains the restore destination. Keep the previous project and production outside source setup.
 
+### First-password blocker
+
+The private credential rehearsal stopped before runner preflight. Both existing
+roles were verified disabled, with expired validity and NULL passwords after
+the failed attempts. Leave the roles and their ownership intact. The reported
+`XX000` is an internal error category. Neither it nor the similar reports in
+[Neon issue #12984](https://github.com/neondatabase/neon/issues/12984) establish
+the provider-side cause. The [Neon role documentation](https://neon.com/docs/manage/roles)
+excludes passwordless SQL-created roles from the managed reset path. The
+documented SQL first-assignment route has already failed in this rehearsal.
+
+The [role creation API](https://neon.com/docs/reference/api/branches/create-project-branch-role)
+creates a new administrator identity. The [CLI scoped-role options](https://neon.com/docs/cli/roles#create)
+use SQL and include grants on future owner-created tables. They do not provide
+a control-plane first-password operation for the existing role or satisfy
+the fixed source table allowlist and restore-owner requirements.
+
+Resume the existing-role path only when there is a provider-supported
+first-assignment procedure with verified private credential input and an
+applicable live approval. Reconcile any uncertain outcome from read-only
+evidence before retrying. Verify the same role identity, ownership, grants,
+login state, expiration, connection limit and session count before binding
+credentials to the runner. Keep credentials in the private execution and
+version-pinned secret paths. The recovered application still needs isolated
+runtime acceptance after the data and schema match.
+
 ### Superseded schema-only attempt
 
 The owner approved schema-only creation using the independent restore branch as
