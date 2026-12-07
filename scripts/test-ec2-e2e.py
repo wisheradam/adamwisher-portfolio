@@ -25,7 +25,7 @@ class E2E(unittest.TestCase):
   with tempfile.TemporaryDirectory() as d:
    root=Path(d);runtime=root/'original-runner';runtime.mkdir(mode=0o700);bin=root/'bin';bin.mkdir()
    for tool in ['psql','pg_dump','pg_restore']:
-    path=bin/tool;path.write_text('#!/bin/sh\nexec docker exec -i -e PGSERVICEFILE=/tmp/recovery_services '+container+' '+tool+' "$@"\n');path.chmod(0o700)
+    path=bin/tool;path.write_text('#!/bin/sh\nexec docker exec -i -e PGSERVICEFILE=/tmp/recovery_services -e PGOPTIONS '+container+' '+tool+' "$@"\n');path.chmod(0o700)
    env_path=os.environ['PATH'];os.environ['PATH']=str(bin)+':'+env_path
    database=a.scope.SOURCE_DATABASE;reader=a.scope.SOURCE_ROLE
    fixture=Path('scripts/neon-synthetic-fixture.sql').read_bytes()
@@ -35,6 +35,8 @@ class E2E(unittest.TestCase):
      run(['docker','exec',container,'createdb','-U','postgres','--template=template0',
           '--encoding=UTF8','--locale=C.UTF-8',name])
     run(['docker','exec',container,'psql','-XqAt','-v','ON_ERROR_STOP=1','-U','postgres','-c','ALTER DATABASE synthetic_restore OWNER TO recovery_target'])
+    run(['docker','exec',container,'psql','-XqAt','-v','ON_ERROR_STOP=1','-U','postgres','-c',
+         f"ALTER DATABASE {database} SET TimeZone TO 'Asia/Jerusalem'; ALTER DATABASE synthetic_restore SET TimeZone TO 'America/New_York';"])
     service=''.join('['+k+']\nhost=synthetic-pin-proof.invalid\nhostaddr=127.0.0.1\nuser=postgres\npassword=isolated-ci-only\ndbname='+v+'\n' for k,v in [('source',database),('target','synthetic_restore')])
     def source_sql(sql):
      return run([str(bin/'psql'),'-XqAtw','-v','ON_ERROR_STOP=1','-d','service=seed'],sql)
@@ -55,6 +57,8 @@ class E2E(unittest.TestCase):
     service=service.replace('user=postgres\npassword=isolated-ci-only\ndbname='+database,'user='+reader+'\npassword=isolated-ci-only\ndbname='+database).replace('user=postgres\npassword=isolated-ci-only\ndbname=synthetic_restore','user=recovery_target\npassword=isolated-ci-only\ndbname=synthetic_restore')
     (root/'services').write_text(service+'[seed]\n'+(root/'services').read_text().split('[seed]\n')[1])
     run(['docker','cp',str(root/'services'),container+':/tmp/recovery_services'])
+    for side in ('source','target'):
+     self.assertEqual(a.core.sql(cfg,side,'SHOW TimeZone'), 'UTC')
     aws=AWS();adapter=a.Adapter(aws,plan,cfg,runtime)
     adapter.verify_independent_key()
     with self.assertRaises(RuntimeError):run([str(bin/'psql'),'-XqAtw','-v','ON_ERROR_STOP=1','-U','synthetic_nonexistent_role','-d','service=source'],b'SELECT 1;')
