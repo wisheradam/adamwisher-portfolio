@@ -173,6 +173,19 @@ media references. Bind each media row and retained audit key to its version,
 length and checksum in the private reconciliation manifest. Resolve missing
 objects, duplicate identities and FK orphans before cutover.
 
+Run `node scripts/verify-media-inventory.mjs source.json target.json` on the
+private manifests. Each document is a JSON array with one entry per storage
+key. The source records `key`, `bytes`, `sha256` and whether the object is
+`active` in current metadata. The target records `key`, `bytes`, `sha256`,
+the selected `versionId`, its `encryption` value and whether that version is
+`latest`. Use the UUID filename without the bucket prefix. Hash the retrieved
+version's bytes independently of the source checksum. Keep the full version
+and delete-marker inventory separately. The comparison outputs counts only
+and exits 1 for mismatches or 2 for invalid input. A match also requires active
+objects to fit the S3 delivery limit. Reconcile larger legacy local objects
+before switching the media driver. Verify source coverage and provider
+configuration independently of the offline comparison.
+
 A release requires live Neon runtime and recovery evidence, isolated S3 acceptance,
 verified provider budgets and permissions, and separate migration, cutover, merge
 and deployment approvals. Before any merge, confirm Amplify's current trigger

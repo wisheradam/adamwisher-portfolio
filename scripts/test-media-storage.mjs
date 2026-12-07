@@ -1,6 +1,7 @@
 import {strict as assert} from 'node:assert';
 import {Readable} from 'node:stream';import {randomUUID} from 'node:crypto';
 import {createMediaStorage} from '../lib/admin/media-storage.mjs';
+import {verifyMediaInventory} from './verify-media-inventory.mjs';
 import {PGlite} from '@electric-sql/pglite';import {readFileSync,readdirSync} from 'node:fs';import {createRequire} from 'node:module';import vm from 'node:vm';import ts from 'typescript';
 let n=0;const eq=(a,b)=>{assert.deepEqual(a,b);n++;};
 const env={ADMIN_MEDIA_DRIVER:'s3',ADMIN_MEDIA_S3_BUCKET:'synthetic-review-bucket',ADMIN_MEDIA_S3_REGION:'eu-north-1'},calls=[];
@@ -44,3 +45,15 @@ const bucket=template.Resources.MediaBucket;
 eq(bucket.DeletionPolicy,'Retain');eq(bucket.UpdateReplacePolicy,'Retain');eq(Object.values(bucket.Properties.PublicAccessBlockConfiguration),[true,true,true,true]);eq(bucket.Properties.VersioningConfiguration.Status,'Enabled');eq(bucket.Properties.BucketEncryption.ServerSideEncryptionConfiguration[0].ServerSideEncryptionByDefault.SSEAlgorithm,'AES256');eq(template.Resources.RuntimeMediaPolicy.Properties.PolicyDocument.Statement[0].Action,['s3:GetObject','s3:PutObject','s3:DeleteObject']);
 eq(Object.hasOwn(template.Parameters.RuntimeRoleName,'Default'),false);
 console.log('Media infrastructure proposal: 7 security assertions passed (not deployed)');
+
+const current = { key, bytes: 32, sha256: 'a'.repeat(64), active: true };
+const version = { key, bytes: 32, sha256: current.sha256, versionId: 'fixture-v1', encryption: 'AES256', latest: true };
+assert.equal(verifyMediaInventory([current], [version]).match, true);
+assert.equal(verifyMediaInventory([current], []).missing, 1);
+assert.equal(verifyMediaInventory([], [version]).unexpected, 1);
+assert.equal(verifyMediaInventory([current], [{ ...version, sha256: 'b'.repeat(64) }]).contentMismatch, 1);
+assert.equal(verifyMediaInventory([current], [{ ...version, latest: false }]).activeNotLatest, 1);
+assert.equal(verifyMediaInventory([{ ...current, bytes: 4 * 1024 * 1024 + 1 }], [version]).activeOverDeliveryLimit, 1);
+assert.throws(() => verifyMediaInventory([current, current], [version]));
+assert.throws(() => verifyMediaInventory([current], [{ ...version, versionId: 'null' }]));
+console.log('Offline media inventory: 8 assertions passed.');
