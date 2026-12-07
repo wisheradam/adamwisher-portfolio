@@ -43,6 +43,10 @@ and exact approval fingerprints. The SQL API result is catalog evidence only.
 
 ### First-password blocker
 
+Use the independent PostgreSQL 18 reference from the candidate CI run.
+Fingerprint queries pin the session to UTC so differing server time zones
+produce the same digest for identical timestamp values.
+
 The private credential rehearsal stopped before runner preflight. Both existing
 roles were verified disabled, with expired validity and NULL passwords after
 the failed attempts. Leave the roles and their ownership intact. The reported

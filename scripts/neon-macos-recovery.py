@@ -79,7 +79,8 @@ def sql(c, side, statement, snapshot=None):
         require(re.fullmatch(r'[A-Fa-f0-9-]+', snapshot), 'Invalid snapshot identifier.')
         statement = "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY; SET TRANSACTION SNAPSHOT '%s'; %s; ROLLBACK;" % (snapshot, statement)
     env = safe_env(c)
-    env['PGOPTIONS'] = '-c default_transaction_read_only=on -c statement_timeout=120000'
+    # Row JSON includes timestamptz values rendered in the session time zone.
+    env['PGOPTIONS'] = '-c default_transaction_read_only=on -c statement_timeout=120000 -c TimeZone=UTC'
     return run(['psql', '-XqAtw', '-v', 'ON_ERROR_STOP=1', '-d', 'service=' + c[side + '_service']],
                env, statement.encode()).decode().strip()
 
