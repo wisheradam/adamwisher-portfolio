@@ -36,10 +36,34 @@ jobs:
         run: node scripts/validate-engineering-skills.mjs
       - name: Media storage failure and publication security
         run: node scripts/test-media-storage.mjs
+      - name: Offline iMac recovery preparation guards
+        run: |
+          python3 scripts/test-neon-macos-recovery.py
+          node scripts/test-neon-recovery-sql.mjs
+      - name: CloudFormation recovery schema and Guard validation
+        run: bash scripts/install-recovery-qa.sh
+      - name: EC2 recovery synthetic acceptance
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y age
+          python3 scripts/test-ec2-recovery.py
+          python3 scripts/test-ec2-stacks.py
+          python3 scripts/test-ec2-control.py
+          python3 scripts/test-ec2-ownership.py
+          node scripts/test-recovery-acceptance-guard.mjs
+          python3 scripts/test-ec2-protocol.py
+          python3 scripts/test-neon-synthetic-scope.py
+          python3 scripts/test-neon-catalog-inspect.py
+          python3 scripts/test-ec2-dns-pins.py
+          python3 scripts/test-ec2-bootstrap.py
+          python3 scripts/test-neon-secret-launcher.py
+          RECOVERY_TEST_CONTAINER="$(docker ps --filter ancestor=postgres:18 --format '{{.ID}}')" python3 scripts/test-ec2-e2e.py
       - name: Neon adapter contract
         run: node scripts/test-neon-adapter.mjs
       - name: Migration tracking and recovery
         run: node scripts/test-migration-engine.mjs
+      - name: Encrypted synthetic content restore
+        run: node scripts/test-encrypted-content-restore.mjs
       - name: Disposable PostgreSQL compatibility and restore
         env:
           TEST_POSTGRES_URL: postgresql://postgres:isolated-ci-only@127.0.0.1:5432/admin_review

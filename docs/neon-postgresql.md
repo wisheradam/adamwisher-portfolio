@@ -1,5 +1,117 @@
 # Neon PostgreSQL Free integration
 
+## Candidate review — November 29, 2026
+
+This candidate synchronizes the existing Draft #14 branch with
+[`7a79adbf`](https://github.com/wisheradam/adamwisher-portfolio/commit/7a79adbf1be397e84446830fe8854e1faeac137b).
+Amplify job 63 succeeded on that main revision and Auto Build was enabled.
+The inspected app webhook list was empty. The candidate is not the deployed
+revision. Draft #16 remains separate and needs its own base reconciliation and
+verification after #14 advances.
+
+| Gate | Current evidence and disposition |
+| --- | --- |
+| Neon control plane | Read-only metadata confirms the existing Frankfurt PostgreSQL 18 project and three branches. The project reported a 1 GiB branch logical-size limit and six-hour history retention; read-write computes were idle, with maxima of 2, 2 and 0.25 CU. This is a configuration snapshot, not billing, authentication, grants or table inventory. Preserve the approved Free plan. |
+| Isolated live application | Direct TLS and WSS authentication, cold starts, migrations with tracking and drift protection, transaction outcomes, persistence after restart, sessions, RBAC/CSRF, concurrency, audit and all applicable publication/cutover checks remain open on an authorized live application runner. The historical WSS query, SQL API checks and simulated tests establish only their own scopes. |
+| Synthetic source and target | The integration branch reported one database and the restore branch reported its dedicated target alongside the default database. The expected dedicated synthetic source was absent from the integration branch inventory. Repeat privately approved target-local emptiness and effective-privilege checks before restore. Control-plane listings do not prove isolation or provenance. |
+| Independent recovery | Frankfurt inventory found the retained vault, AES256 default encryption, versioning, public-access blocks and one current recovery-key version by metadata. The only observed object version was the prior code bundle. No database recovery archive, live transactional restore or restored-app evidence is available. |
+| Infrastructure, cleanup and cost | The account matched the reviewed account. The retained stack was present, four matching historical stacks were deleted and no active tagged recovery instance was returned. November 22 R2 teardown evidence is in the [handbook](admin-console/recovery.md#november-22-cleanup-checkpoint). No runner was created for this review. The November 17–28 Cost Explorer query for the recovery Purpose tags returned estimated zero. The tag was inactive, so this does not establish a cumulative bound or actual charges. |
+| Production source inventory | Separate source-controlled content, possible historical SQLite and PGlite stores, Amplify-local state, owner-held exports and media. In private read-only inventory record provenance, period, counts by users/roles, Draft/Published, audit and media references, checksums where authorized and duplicates/conflicts. Inaccessible stores remain unknown. Import or cutover requires reviewed reconciliation and separate independent backup and restore of applicable real sources. |
+| Release | This combined runtime/recovery branch has no verified independently releasable production slice. Its production DB access requires an explicit driver. A read-only Amplify app/branch key-name check found no explicit Admin driver, Neon runtime URL or public source/cutover setting. No environment values were retained. Static Work behavior and an isolated CI pass do not establish compatibility for every Admin request on current hosting. Use [RD-02–RD-06](../ROADMAP.md#initiative-register), [release gates](../METRICS.md#release-quality-gates) and [Release Readiness](../workflows/ship-and-learn/release-readiness.md). G04 and G10 evidence is incomplete for the planned transition, G11 is candidate specific, and G12 requires separate owner decisions. Review G01–G12 against exact scope before release. |
+
+### Next approval package
+
+Use the [recovery runbook](neon-ec2-recovery.md) and [reviewed synthetic source](neon-synthetic-source.md)
+with an approved private AWS/DBA operator session and independent cleanup access.
+The previous runner approval expired. Reuse the retained vault and identity under
+verified ownership and read-only key binding. Do not initialize a replacement key.
+
+1. Confirm cumulative spend from attributable billing or an owner-accepted
+   conservative bound. Confirm remaining room for the $2 incremental and $5
+   cumulative ceilings, including retained charges and cleanup. Update current
+   rate, usage and duration in the private plan.
+2. Bind the exact candidate archive and immutable version, approved AMI,
+   endpoint addresses, retained vault and key receipts, an expiry within eight
+   hours, and teardown ownership. In the private environment run
+   `python3 scripts/neon-ec2-control.py plan --stage provision --plan PRIVATE_PLAN`.
+   Review its output locally. The exact executable fingerprint is pending those
+   bindings. Seek fresh runner approval and the separate synthetic source/role
+   authorization. No placeholder or historical digest grants permission.
+3. Use the separately authorized synthetic source based on `template0`. Confirm
+   effective permissions and reviewed 17-table fingerprints, and revalidate the
+   isolated target before restore. The owner activates temporary secrets through
+   the approved private path. The observed runtime fingerprint gates recovery
+   and restored-app acceptance. Retain only redacted evidence with the exact
+   candidate, archive VersionId, integrity, restore and restart results.
+4. Obtain the applicable ownership-bound cleanup authorization and verify
+   removal of the disposable cloud resources, role revocation and ended
+   sessions. Preserve the vault, identity and restore database. Recovery
+   evidence does not substitute for separately approved production-source
+   backup and cutover. Plan code/configuration rollback and reconcile data/media
+   writes separately.
+
+## Follow-up review — November 16, 2026
+
+Merged released main `ae1113dd084301613233934fdcd225eb1895a5a9` into the
+development branch without rewriting history. Stacked PR #16 remains on its existing
+head; no S3 or production changes are included here.
+
+The workspace's direct transport fails DNS resolution. A single WSS query through
+the configured workspace HTTPS proxy returned PostgreSQL 18.7 with TLS verification
+intact. The subsequent integration run was blocked by workspace network policy for
+the Neon endpoint. This is **not** successful live application acceptance. No network
+policy, proxy allowlist, certificate verification, or runtime transport was changed.
+Do not retry via an alternative route to evade the block. CLI migrations, application
+HTTP authentication/RBAC/sessions, persistence across restarts and cold-start recovery
+still require an approved runner with permitted Neon WSS connectivity.
+
+The skill validator now permits only the optional official `neon` and `neon-postgres`
+directories in addition to the five mandatory repository skills. Repository validation
+and its six negative controls are unchanged. Vendor identity, source and structure are
+checked separately; both installation states and eight additional negative controls
+are exercised. These checks do not attest upstream cryptographic provenance or native
+skill activation. Existing local vendor/MCP setup files remain unmodified and untracked.
+
+### Encrypted synthetic content rehearsal
+
+`node scripts/test-encrypted-content-restore.mjs` is a deliberately limited content
+rehearsal, not a production backup utility. It validates a three-table synthetic fixture,
+encrypts with AES-256-GCM and a random 256-bit key, saves ciphertext separately from the
+private key directory, reads/decrypts the saved bytes, rejects wrong keys and tampering,
+then restores into a new PGlite database through the historical migration engine.
+Eight assertions verify decryption/hash, authentication failures, full row equality for
+experience/publication/audit, and Draft v2 versus public v1. CI uses local synthetic data.
+
+The same rehearsal passed using the existing live Neon SQL API's synthetic content:
+one experience row, one published snapshot and one audit record. Plaintext SHA-256:
+`07bca7cf936e82dd8de33f41accb938efe56ae5334b6bf75788ace2b1ffaddc6`.
+Encrypted-envelope SHA-256:
+`3cf9801d5df97f61ffc38c9ef4ba8e0ec36f00aaa21290ab2111f9b03bc96df1`.
+Evidence and keys are private temporary test artifacts outside Git. This demonstrates
+encrypted content recovery outside Neon only; it excludes users/sessions/credentials,
+does not restore the complete database, and is not a durable production backup.
+Automatic approval review rejected the full-row export including authentication
+tables. No such data was exported. A full encrypted pg_dump/pg_restore rehearsal,
+including constraints, schema, authentication data and live restored-app verification,
+remains blocked and must run through an approved secret-safe backup process.
+
+### Read-only source reconciliation
+
+Verified production branch `br-summer-bird-b915xsws` has one database (`neondb`);
+its non-system application-table inventory is empty. This does not prove all prior
+application data is empty. Account `533267008693`, Amplify app `d1kl8c118pp04s`,
+Stockholm, main: app/branch environment **key names only** show no configured Admin
+database/cutover keys. Auto Build remains enabled. No secret values were inspected.
+
+Source-controlled catalog contains six public projects; knowledge importer regressions
+reconcile 9 experience, 2 education and 48 course/training records with edit preservation.
+Historical local SQLite (`adam-admin/.data/admin.sqlite`) was opened read-only and has
+one project, zero products, four audit events. Its provenance as a production source
+is unverified; it must not overwrite another source. Existing local PGlite stores are
+development/test stores unless provenance is established. Surviving Amplify filesystem
+data, owner-held exports and private media remain inaccessible/unreconciled. No bootstrap,
+import, migration or content cutover is authorized on production by these observations.
+
 ## Status and transport
 
 Repository implementation only. No Neon account/project, production secret, Admin account,
