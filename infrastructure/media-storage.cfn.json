@@ -1,7 +1,7 @@
 {
  "AWSTemplateFormatVersion":"2010-09-09",
  "Description":"PROPOSAL ONLY: private versioned portfolio media. Deploy in eu-north-1 after budget/IAM approval.",
- "Parameters":{"RuntimeRoleName":{"Type":"String","Default":"AmplifyCompute-adamwisher-contact"}},
+ "Parameters":{"RuntimeRoleName":{"Type":"String","Description":"Explicitly reviewed compute role for the selected environment"}},
  "Resources":{
   "MediaBucket":{"Type":"AWS::S3::Bucket","DeletionPolicy":"Retain","UpdateReplacePolicy":"Retain","Properties":{
    "PublicAccessBlockConfiguration":{"BlockPublicAcls":true,"IgnorePublicAcls":true,"BlockPublicPolicy":true,"RestrictPublicBuckets":true},

@@ -90,6 +90,8 @@ runtime policy permitting GetObject/PutObject/DeleteObject only on its media/* o
 No ListBucket, DeleteObjectVersion, admin IAM permission, ACL or wildcard object access.
 Abandoned multipart uploads are aborted after one day. Objects/versions do not auto-expire.
 CloudFormation needs explicit CAPABILITY_IAM approval and provisioning budget approval.
+Set `RuntimeRoleName` to the exact reviewed role for the selected environment. The
+template requires an explicit role so staging cannot inherit the production role by default.
 No change set, stack or policy has been created. cfn-lint/schema and security assertions
 are review evidence; a live change-set validation and S3/KMS/IAM integration remain gates.
 
@@ -130,41 +132,58 @@ No actual S3 bucket or role permissions are available in the approved task scope
 live upload/download, version restore, compensation and actual Amplify payload acceptance
 remain blocked until an isolated staging bucket and scoped access are approved.
 
-## Release and production recovery gates
+## Staging acceptance
 
-Work: exact PR #15 SHA 82d6cb833662c5df6cc630c4944e343f5b462287 has 59/59 browser tests
-and CI https://github.com/wisheradam/adamwisher-portfolio/actions/runs/43761913689 .
-Explicit merge approval is required: main Auto Build is currently enabled and may deploy
-immediately. Validate the resulting merge SHA CI and Stockholm job commitId; do not mistake
-the feature head for the merge commit. Smoke Home, Work, six routes, protected paths,
-metadata/sitemap/assets, desktop/mobile and console/runtime errors. Last known good main
-4bbbef5462c637cfbb460ad710c4c8f086fd119a is the code rollback candidate; inspect actual last
-successful Amplify job and compatibility before approving any manual redeploy. No database
-rollback is part of Work recovery. No production recovery is claimed before live smoke.
+Run only in an approved isolated environment with a synthetic database and a dedicated
+bucket and runtime role. Record the application SHA, bucket account and region,
+runtime role ARN, migration ledger checksums and timestamp in the private rehearsal
+record.
 
-Neon: reuse integration-review. Prior live API checks established PostgreSQL 18.7,
-historical migration SQL, rollback, Draft isolation, audit failure rollback and synthetic
-logical restoration to Neon/PGlite. Runtime WSS, live application RBAC and cold starts remain
-unverified. No production migration/bootstrap/cutover is authorized.
+1. Compare the actual configuration with the template. Verify all public access
+   blocks, bucket-owner-enforced ownership, SSE-S3, versioning and the TLS-only
+   policy. Verify the runtime can access only the intended object prefix and lacks
+   bucket listing and object-version deletion. Compare retained version and request
+   costs with the approved estimate.
+2. Upload a synthetic file through the Admin API and verify its version ID, byte
+   count, SHA-256 and encryption using the approved operator role. Test anonymous
+   direct object access and confirm it is denied. Check the Admin media response
+   with a permitted session and confirm anonymous and expired sessions cannot read it.
+3. Reference the file in a Draft, publish, then archive the record. Check the public
+   URL at each step and check its no-store and nosniff headers when published. Verify
+   referenced replacement and deletion return 409 with the file intact. Exercise
+   a failed metadata transaction and retain the candidate if commit status is uncertain.
+4. Rehearse recovery from a version-pinned object in isolation. Compare its SHA-256
+   with the manifest, use a new immutable key for recovered bytes and reconcile
+   references in the isolated database before enabling public delivery. Verify
+   approved snapshots, working records and audit history. Record the recovery time
+   and compare the recovered version with the required recovery point.
+   [S3 Versioning](https://docs.aws.amazon.com/AmazonS3/latest/userguide/Versioning.html)
 
-Before database/storage cutover inventory both old Amplify apps and owner-held SQLite,
-PGlite, media directories and exports. Do not infer missing databases means no data. Freeze
-writes for export; preserve IDs, users/roles, publications, sessions and audits. Encrypt
-independent pg_dump and object/version manifests outside Neon using an operator-held key
-(e.g. GPG recipient encryption), checksum and record migration versions, then restore into
-an isolated Neon target. Compare counts, FK/orphans, sample hashes and restored auth/public
-behavior. The existing synthetic restore does not prove full pg_dump recovery. Proposed daily
-backups for 14 days imply up to 24-hour independent-backup RPO; target RTO four hours must
-be measured. Free-plan recovery history and quotas must be rechecked before cutover; no
-paid upgrade is authorized. A branch is not an independent backup.
+## Production cutover and rollback gates
 
-Only after successful restore and live staging tests: review pending migrations -> authorize
-migration -> reconcile -> authorize runtime configuration -> bootstrap ONLY if demonstrably
-empty and explicitly approved -> exact-SHA CI -> separate merge/deployment approval ->
-persistence-after-restart and smoke tests. Roll code/config back without deleting newly
-written data; reconcile writes before switching backends. No destructive down migration.
+Use the [isolated recovery source and restore requirements](neon-synthetic-source.md)
+for PR #14. Archived branches are excluded from the rehearsal.
 
-Required approvals are separate: (1) merge/release Work #15; (2) isolated S3 bucket and the
-specific additional IAM policy/budget; (3) live staging tests and recovery operator access;
-(4) production data migration/bootstrap/runtime configuration; (5) later PR merges/deployments.
-Continue repository-only work while these gates remain closed.
+Before scheduling production work, inventory the authorized Amplify environments
+and any owner-held SQLite, PGlite, media directories, database exports and object
+versions. Record provenance, timestamps, schema revisions and coverage gaps.
+Treat an inaccessible source as unknown. Reconcile source counts by table and
+compare migration checksums, publication and audit records, and active/soft-deleted
+media references. Bind each media row and retained audit key to its version,
+length and checksum in the private reconciliation manifest. Resolve missing
+objects, duplicate identities and FK orphans before cutover.
+
+A release requires live Neon runtime and recovery evidence, isolated S3 acceptance,
+verified provider budgets and permissions, and separate migration, cutover, merge
+and deployment approvals. Before any merge, confirm Amplify's current trigger
+settings and identify the last successful deployment and compatible rollback
+configuration. Freeze writes for the final export, encrypt and independently
+verify the retained backup, then compare the restored schema, row digests and
+object checksums before accepting the candidate. Exercise login, RBAC,
+publication, public privacy and persistence after restart.
+
+If acceptance fails, close the write window and preserve both stores and all
+object versions. Compare writes since the final export before switching either
+backend. Use the approved compatible code and configuration rollback, then
+verify public and Admin behavior against the reconciled store. Record observed
+recovery time and recovery point separately from targets.

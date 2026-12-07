@@ -42,4 +42,5 @@ try{
 const template=JSON.parse(readFileSync('infrastructure/media-storage.cfn.json'));
 const bucket=template.Resources.MediaBucket;
 eq(bucket.DeletionPolicy,'Retain');eq(bucket.UpdateReplacePolicy,'Retain');eq(Object.values(bucket.Properties.PublicAccessBlockConfiguration),[true,true,true,true]);eq(bucket.Properties.VersioningConfiguration.Status,'Enabled');eq(bucket.Properties.BucketEncryption.ServerSideEncryptionConfiguration[0].ServerSideEncryptionByDefault.SSEAlgorithm,'AES256');eq(template.Resources.RuntimeMediaPolicy.Properties.PolicyDocument.Statement[0].Action,['s3:GetObject','s3:PutObject','s3:DeleteObject']);
-console.log('Media infrastructure proposal: 6 security assertions passed (not deployed)');
+eq(Object.hasOwn(template.Parameters.RuntimeRoleName,'Default'),false);
+console.log('Media infrastructure proposal: 7 security assertions passed (not deployed)');
