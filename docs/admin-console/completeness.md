@@ -1,0 +1,36 @@
+# Admin Console functional completeness
+
+Scope is Draft PR #24 at `a62eec96671cc20a6ceb7a070b095a6c4db86d2c` plus this stacked change. The matrix covers repository behavior with synthetic data. Hosted PostgreSQL and S3 operation and authenticated production operation require separate acceptance.
+
+| Area | Baseline status | Actions, relationships and boundaries | Evidence |
+| --- | --- | --- | --- |
+| Overview and Content | Defective | Overview counted App working status instead of current publications. Content had a placeholder. Overview now counts App snapshots and Content links to the existing editorial modules. Source-controlled case studies remain in Git. | Admin Playwright navigation; overview and snapshot code review |
+| Projects | Defective | List/search, create/edit, private preview, publish, withdrawal via Draft, Archive, and attachments are implemented. Super Admin edits live records and controls publication. Editor edits Drafts, so the UI now hides the rejected live Edit action. Delete now calls the existing audited soft-delete endpoint. No separate approved snapshot for Projects. | Admin, Project folders and attachment suites |
+| Apps & Tools | Defective | Draft/edit/preview, publish, unpublish/archive and republish use App snapshots. Ordered Media Library attachments follow the published snapshot. Delete now calls the existing audited soft-delete endpoint and removes the publication. | Admin, publishing and attachment Playwright; publication runtime |
+| Experience | Implemented | Search and edit working rows, publish and withdraw snapshots. Optional company logo references media. Public factual readers require matching source fingerprint. | Publishing Playwright; knowledge import and publication runtimes |
+| Education | Implemented | Search and edit working rows, publish and withdraw snapshots. Optional institution media; preserve source date precision and static fallback before cutover. | Learning and publishing Playwright; knowledge import |
+| Certifications | Implemented | Search and edit working rows, publish and withdraw snapshots; credential URL and optional certificate media. | Learning and publishing Playwright; knowledge import |
+| Releases | Implemented | Search and edit working rows, publish and withdraw snapshots. Optional Project, App and media relations; public reads check parent eligibility. | Publishing Playwright and publication runtime |
+| Timeline | Implemented | Search and edit working rows, publish and withdraw snapshots. Optional Release, Project, App and media relations; public reads check parent eligibility. | Publishing Playwright and publication runtime |
+| Media | Implemented | List/search, upload, private download, metadata update, replacement and deletion. Reference checks protect working and published assets. S3 mode uses versioned objects; preview delivery supports approved types and up to 4 MiB. | Admin and attachment Playwright; media storage and Admin data integration |
+| SEO | Implemented | Edit/search/delete per-path metadata with optional media. Public metadata and sitemap still depend on managed source and eligible routes; overrides do not grant publication. | SEO Playwright and HTTP integration |
+| Redirects and Feature Flags | Implemented | Super Admin manages audited rules and flags. Runtime is gated by source configuration and redirects require their explicit switch; protected paths remain excluded. | Admin Playwright, SEO and security integration |
+| Settings | Implemented for account settings | Authenticated users can change their own password. Session revocation and audit are handled in the transaction. | Admin security integration |
+| Knowledge / Ask Adam | Partial | Import and reconcile supported factual records, then edit those via Experience, Education or Certifications. Public selection is source-fingerprint-gated. Ask Adam Admin navigation still leads to a reserved page; there is no dedicated corpus editor. | Knowledge integration, learning lifecycle and public flag coverage |
+| Users | Implemented | Super Admin creates users, changes roles and active state; session revocation follows privilege changes and the last active Super Admin is protected. Invitation and forced password setup have no approved workflow. | Admin security integration and Admin Playwright |
+| Audit Log | Implemented | Super Admin reads recent events; editors and readers are denied. Existing write paths record content and publication mutations. The audit stream is not a revision repository. | Admin security integration and publication runtime |
+| Messages | Missing | Reserved navigation and no approved inbox workflow. Public Contact is separate. | Admin route and module registry inspection |
+| Prior revision restoration | Missing | The working row and current approved snapshot support publication isolation. Prior snapshots and their media versions do not have a first-class restore workflow. | Snapshot schema and publication writer |
+| Admin MFA | Missing | Admin uses password authentication, bounded login and hashed sessions. AWS operator MFA is separate. | Login route, Admin auth and security integration |
+
+## Publication and access
+
+Super Admin can publish, withdraw, archive and soft-delete. Editors can write working records and use authorized previews; read-only users cannot mutate or open draft previews. The six snapshot modules preserve the last approved public version while working edits continue. Unpublish removes the snapshot and retains the working row. SEO and flag/redirect settings use their own runtime switches. Legacy Projects retain the approved live-row model and their protected catalog has a separate access boundary. Publishing attachments requires an eligible public publication and matching source configuration.
+
+Dedicated preview pages cover Projects and Apps. The other snapshot managers expose working fields and publication actions; a rendered private preview for each public surface requires an agreed display and access contract. Runtime test evidence must be read at the exact stacked commit.
+
+## Owner decisions
+
+- Decide whether to add versioned restoration, including retention, who can restore, and whether a restored revision must be reviewed before publication.
+- Decide whether to add Admin MFA, including enrollment, recovery and enforcement roles.
+- Decide whether to add a Knowledge editor, render private previews for the other snapshot modules, or build a Messages inbox. These require scope and acceptance criteria. Project snapshot parity and editing source-controlled case studies also change the current editorial contract.

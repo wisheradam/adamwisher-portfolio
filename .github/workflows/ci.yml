@@ -2,7 +2,7 @@ name: Portfolio CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/admin-console-completeness]
   pull_request:
     branches: [main]
 

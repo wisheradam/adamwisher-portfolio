@@ -114,6 +114,17 @@ test("Super Admin manages roles; Editor and Read Only API restrictions persist",
   expect((await editorPage.request.get("/api/admin/users")).status()).toBe(403);
   const draft=await editorPage.request.post("/api/admin/records/projects",{headers:{Origin:origin},data:{slug:`editor-${tag}`,title:"Editor draft",status:"DRAFT"}});expect(draft.status()).toBe(201);const project=await draft.json();
   expect((await editorPage.request.patch(`/api/admin/records/projects/${project.id}`,{headers:{Origin:origin},data:{status:"PUBLISHED"}})).status()).toBe(403);
+  const published = await page.request.patch(`/api/admin/records/projects/${project.id}`, {
+    headers:{Origin:origin},data:{status:"PUBLISHED"},
+  });
+  expect(published.status()).toBe(200);
+  await editorPage.getByLabel("Search").fill(`editor-${tag}`);
+  const publishedRow = editorPage.getByRole("row").filter({hasText:`editor-${tag}`});
+  await expect(publishedRow.getByText("PUBLISHED")).toBeVisible();
+  await expect(publishedRow.getByRole("button",{name:"Edit"})).toHaveCount(0);
+  await expect(publishedRow.getByRole("button",{name:"Delete"})).toHaveCount(0);
+  await expect(publishedRow.getByRole("link",{name:"Preview"})).toBeVisible();
+  expect((await editorPage.request.delete(`/api/admin/records/projects/${project.id}`,{headers:{Origin:origin}})).status()).toBe(403);
   const readerContext=await browser.newContext(),readerPage=await readerContext.newPage();await readerPage.goto("/admin/login");await readerPage.getByLabel("Email").fill(reader.email);await readerPage.getByLabel("Password").fill(reader.pass);await readerPage.getByRole("button",{name:"Sign in"}).click();await expect(readerPage).toHaveURL(/\/admin$/);
   await readerPage.goto("/admin/projects");await expect(readerPage.getByRole("button",{name:"New project"})).toHaveCount(0);
   expect((await readerPage.request.post("/api/admin/records/projects",{headers:{Origin:origin},data:{slug:`reader-${tag}`,title:"Denied"}})).status()).toBe(403);
@@ -198,4 +209,31 @@ test("managed SEO metadata and HTTP redirects run only in review cutover",async(
   const redirect=await page.request.post('/api/admin/modules/redirects',{headers:{Origin:origin},data:{source_path:source,destination_path:'/about',status_code:'301',enabled:true}});expect(redirect.status()).toBe(201);const redirectId=(await redirect.json()).id;
   try{const html=await (await request.get('/about')).text();expect(html).toContain('Review SEO Title');expect(html).toContain('Review OG Title');expect(html).toContain('noindex');const response=await request.get(source,{maxRedirects:0});expect(response.status()).toBe(301);expect(new URL(response.headers()['location']).pathname).toBe('/about');expect((await request.get('/admin/login',{maxRedirects:0})).status()).toBe(200);}
   finally{await page.request.delete(`/api/admin/modules/redirects/${redirectId}`,{headers:{Origin:origin}});await page.request.delete(`/api/admin/modules/seo/${seoId}`,{headers:{Origin:origin}});}
+});
+
+test("Content links to managed modules and owners can delete Projects and Apps from their lists", async ({page}) => {
+  await signIn(page);
+  await page.goto("/admin/content");
+  for (const [label, route] of [["Projects","projects"],["Apps & Tools","apps"],["Experience","experience"],["Education","education"],["Certifications","certifications"],["Releases","releases"],["Timeline","timeline"]]) {
+    await expect(page.getByRole("main").getByRole("list").getByRole("link", {name:label})).toHaveAttribute("href", `/admin/${route}`);
+  }
+
+  const origin = new URL(page.url()).origin;
+  for (const [kind, section] of [["projects","projects"],["products","apps"]]) {
+    const recordSlug = slug();
+    const created = await page.request.post(`/api/admin/records/${kind}`, {
+      headers:{Origin:origin},
+      data:{slug:recordSlug,title:recordSlug,status:"DRAFT",...(kind==="products"?{type:"WEB_APP"}:{})},
+    });
+    expect(created.status()).toBe(201);
+    const record = await created.json();
+    await page.goto(`/admin/${section}`);
+    await page.getByLabel("Search").fill(recordSlug);
+    const row = page.getByRole("row").filter({hasText:recordSlug});
+    await expect(row).toHaveCount(1);
+    page.once("dialog", dialog => dialog.accept());
+    await row.getByRole("button",{name:"Delete"}).click();
+    await expect(row).toHaveCount(0);
+    expect((await page.request.get(`/api/admin/records/${kind}/${record.id}`)).status()).toBe(404);
+  }
 });
