@@ -112,7 +112,7 @@ test("Super Admin manages roles; Editor and Read Only API restrictions persist",
   const editorContext=await browser.newContext(),editorPage=await editorContext.newPage();await editorPage.goto("/admin/login");await editorPage.getByLabel("Email").fill(editor.email);await editorPage.getByLabel("Password").fill(editor.pass);await editorPage.getByRole("button",{name:"Sign in"}).click();await expect(editorPage).toHaveURL(/\/admin$/);
   await editorPage.goto("/admin/projects");await expect(editorPage.getByRole("button",{name:"New project"})).toBeVisible();
   expect((await editorPage.request.get("/api/admin/users")).status()).toBe(403);
-  const draft=await editorPage.request.post("/api/admin/records/projects",{headers:{Origin:origin},data:{slug:`editor-${tag}`,title:"Editor draft",status:"DRAFT"}});expect(draft.status()).toBe(201);const project=await draft.json();
+  const draft=await editorPage.request.post("/api/admin/records/projects",{headers:{Origin:origin},data:{slug:`editor-${tag}`,title:"Editor draft",status:"DRAFT",visibility:"PRIVATE"}});expect(draft.status()).toBe(201);const project=await draft.json();
   expect((await editorPage.request.patch(`/api/admin/records/projects/${project.id}`,{headers:{Origin:origin},data:{status:"PUBLISHED"}})).status()).toBe(403);
   const published = await page.request.patch(`/api/admin/records/projects/${project.id}`, {
     headers:{Origin:origin},data:{status:"PUBLISHED"},
@@ -131,6 +131,7 @@ test("Super Admin manages roles; Editor and Read Only API restrictions persist",
   expect((await readerPage.goto(`/admin/preview/${project.id}`))?.status()).toBe(404);
   await page.request.patch(`/api/admin/users/${editor.id}`,{headers:{Origin:origin},data:{role:"READ_ONLY",active:true}});
   expect((await editorPage.request.get("/api/admin/records/projects")).status()).toBe(401);
+  expect((await page.request.delete(`/api/admin/records/projects/${project.id}`,{headers:{Origin:origin}})).status()).toBe(204);
   await editorContext.close();await readerContext.close();
 });
 
