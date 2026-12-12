@@ -1,19 +1,13 @@
-// Explicit disposable PostgreSQL/Neon acceptance. Never uses production ADMIN_DATABASE_URL.
+// Explicit disposable PostgreSQL acceptance. Never uses production ADMIN_DATABASE_URL.
 import {strict as assert} from 'node:assert';
 import {randomUUID} from 'node:crypto';
 import {readFileSync,readdirSync} from 'node:fs';
 import {PGlite} from '@electric-sql/pglite';
 import {migrate} from './migration-engine.mjs';
-import {createNeonStore} from '../lib/admin/neon-store.mjs';
-const live=process.env.NEON_TEST_ISOLATED==='1';
-if(!live&&!process.env.TEST_POSTGRES_URL)throw new Error('Set TEST_POSTGRES_URL for disposable PostgreSQL or NEON_TEST_ISOLATED=1 and NEON_TEST_DATABASE_URL for an isolated Neon development database');
-let base;
-if(live)base=createNeonStore({env:{ADMIN_DATABASE_URL:process.env.NEON_TEST_DATABASE_URL}});
-else {
- const {Client}=await import('pg');
- base=createNeonStore({env:{ADMIN_DATABASE_URL:'postgresql://synthetic:synthetic@ep-test.neon.tech/test?sslmode=require'},makeClient:()=>new Client({connectionString:process.env.TEST_POSTGRES_URL})});
-}
-const schema='neon_test_'+randomUUID().replaceAll('-','');
+import {createPostgresStore} from '../lib/admin/postgres-store.mjs';
+if (!process.env.TEST_POSTGRES_URL) throw new Error('Disposable PostgreSQL URL required');
+const base=createPostgresStore({env:{ADMIN_DATABASE_URL:process.env.TEST_POSTGRES_URL,ADMIN_DATABASE_CA_PEM:process.env.ADMIN_DATABASE_CA_PEM}});
+const schema='postgres_test_'+randomUUID().replaceAll('-','');
 const store={transaction:fn=>base.transaction(async query=>{await query(`SET LOCAL search_path TO "${schema}"`);return fn(query);}),query:(sql,v)=>store.transaction(q=>q(sql,v))};
 const migrations=readdirSync('lib/admin/migrations').sort().map(f=>({version:f.slice(0,-4),sql:readFileSync('lib/admin/migrations/'+f,'utf8')}));
 let n=0;const eq=(a,b)=>{assert.deepEqual(a,b);n++;};
@@ -37,5 +31,5 @@ try{
   });
   eq((await restore.query("SELECT title FROM projects WHERE id='retained'")).rows[0].title,'Draft');
  }finally{await restore.close();}
- console.log(`${live?'Live isolated Neon':'Disposable PostgreSQL'} integration: ${n} checks passed (all five SQL migrations, ledger skip, bound parameters, transaction rollback, logical export and isolated restore)`);
+ console.log(`Disposable PostgreSQL integration: ${n} checks passed (all five SQL migrations, ledger skip, bound parameters, transaction rollback, logical export and isolated restore)`);
 }finally{await base.query(`DROP SCHEMA IF EXISTS "${schema}" CASCADE`);}

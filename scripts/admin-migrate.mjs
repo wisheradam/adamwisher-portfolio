@@ -2,14 +2,14 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { PGlite } from '@electric-sql/pglite';
 import { RDSDataClient, ExecuteStatementCommand, BeginTransactionCommand, CommitTransactionCommand, RollbackTransactionCommand } from '@aws-sdk/client-rds-data';
-import {databaseMode,createNeonStore} from '../lib/admin/neon-store.mjs';
+import {createPostgresStore,databaseMode} from '../lib/admin/postgres-store.mjs';
 import {migrate} from './migration-engine.mjs';
 const mode=databaseMode();
 const directory=path.join(process.cwd(),'lib/admin/migrations');
 const files=readdirSync(directory).filter(file=>/^\d+_[a-z0-9_-]+\.sql$/.test(file)).sort();
 const migrations=files.map(file=>({version:file.slice(0,-4),sql:readFileSync(path.join(directory,file),'utf8')}));
 let result;
-if(mode==='neon') result=await migrate(createNeonStore({direct:true}),migrations);
+if(mode==='postgres') result=await migrate(createPostgresStore({direct:true}),migrations);
 else if(mode==='pglite') {
  const db=await PGlite.create(process.env.ADMIN_DB_PATH??path.join(process.cwd(),'.data','admin-pg'));
  try {result=await migrate({transaction:fn=>db.transaction(tx=>fn(async(sql,values=[]) => (await tx.query(sql,values)).rows))},migrations);}finally{await db.close();}

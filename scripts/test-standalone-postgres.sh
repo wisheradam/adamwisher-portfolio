@@ -1,0 +1,133 @@
+#!/usr/bin/env bash
+# Creates and owns both databases. Never accepts connection details or real data.
+set -euo pipefail
+umask 077
+if [[ "${1:-}" != --isolated ]]; then echo 'Expected --isolated' >&2; exit 2; fi
+review=$(mktemp -d /tmp/aw-pg.XXXXXX)
+export PATH="$(pg_config --bindir):$PATH"
+export PGHOST="$review" PGUSER=operator PGDATABASE=postgres
+unset PGSERVICE PGSERVICEFILE PGHOSTADDR PGOPTIONS PGPASSWORD DATABASE_URL
+# libpq administrative traffic uses the new private socket. Only synthetic app
+# roles connect by TCP, with SCRAM and a locally generated TLS certificate.
+cleanup() {
+  if [[ -f "$cluster/postmaster.pid" ]]; then pg_ctl -D "$cluster" -m fast -w stop || return; fi
+  rm -rf -- "$review"
+}
+cluster="$review/cluster"
+trap cleanup EXIT
+PGPORT=$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1])')
+export PGPORT
+start_cluster() {
+initdb -U operator -A trust --no-locale -E UTF8 -D "$cluster" >/dev/null
+openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=synthetic.invalid \
+  -addext 'subjectAltName=IP:127.0.0.1' -keyout "$cluster/server.key" \
+  -out "$cluster/server.crt" 2>/dev/null
+cat >"$cluster/pg_hba.conf" <<'HBA'
+local all all trust
+hostssl all all 127.0.0.1/32 scram-sha-256
+HBA
+pg_ctl -D "$cluster" -l "$review/server.log" -o "-h 127.0.0.1 -k '$review' -p $PGPORT -c ssl=on" -w start
+}
+start_cluster
+sql() { psql -XqAt -v ON_ERROR_STOP=1 "$@"; }
+password=$(openssl rand -hex 24)
+sql <<<"CREATE ROLE reviewer LOGIN PASSWORD '$password'"
+createdb -O reviewer synthetic_source
+export ADMIN_DATABASE_DRIVER=postgres
+export ADMIN_DATABASE_CA_PEM="$(cat "$cluster/server.crt")"
+export ADMIN_DATABASE_DIRECT_URL="postgresql://reviewer:$password@127.0.0.1:$PGPORT/synthetic_source?sslmode=verify-full"
+export ADMIN_DATABASE_URL="$ADMIN_DATABASE_DIRECT_URL" TEST_POSTGRES_URL="$ADMIN_DATABASE_DIRECT_URL"
+node scripts/admin-migrate.mjs | tee "$review/migrate"
+node scripts/admin-migrate.mjs | tee "$review/replay"
+node --input-type=module - "$review/migrate" "$review/replay" <<'JS'
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+const results = process.argv.slice(2).map(file => JSON.parse(readFileSync(file,'utf8').split(': ')[1]));
+assert.equal(results[0].applied.length, 5);
+assert.deepEqual(results[1].skipped, results[0].applied);
+JS
+node scripts/test-postgres-integration.mjs
+node scripts/test-publication-runtime.mjs
+# A separate runtime role has no schema ownership or CREATE privileges.
+runtime_password=$(openssl rand -hex 24)
+export ADMIN_TEST_EMAIL=synthetic@example.test ADMIN_BOOTSTRAP_EMAIL=synthetic@example.test
+export ADMIN_TEST_PASSWORD="$(openssl rand -hex 24)" ADMIN_SESSION_SECRET="$(openssl rand -hex 32)"
+export ADMIN_PASSWORD_HASH="$(node -e "const c=require('crypto'),s=c.randomBytes(16).toString('hex');process.stdout.write('scrypt:'+s+':'+c.scryptSync(process.env.ADMIN_TEST_PASSWORD,s,64).toString('hex'))")"
+node scripts/admin-bootstrap.mjs
+sql -d synthetic_source <<'SQL'
+CREATE SEQUENCE public.recovery_probe START 37;
+SELECT nextval('public.recovery_probe');
+INSERT INTO experience(id,company,title,status,visibility,created_at,updated_at,updated_by)
+VALUES ('fixture','Synthetic','Draft v2','DRAFT','PUBLIC','now','now','fixture');
+INSERT INTO publication_snapshots(entity_type,entity_id,payload,revision,published_at,published_by)
+VALUES ('experience','fixture','{"title":"Public v1"}',1,'now','fixture');
+INSERT INTO audit_events(id,actor_id,action,entity_type,entity_id,created_at)
+SELECT 'audit',id,'PUBLISHED','experience','fixture','now' FROM admin_users;
+INSERT INTO admin_sessions(token_hash,user_id,session_version,expires_at,created_at)
+SELECT 'synthetic-session',id,1,'2030-01-01','2026-01-01' FROM admin_users;
+SQL
+# Source is quiescent throughout. Encrypt directly to the archive, keep the
+# private identity separate and authenticate the whole archive before restore.
+mkdir "$review/custodian" "$review/archive"
+age-keygen -o "$review/custodian/key" 2>/dev/null
+recipient=$(age-keygen -y "$review/custodian/key")
+pg_dump -Fc --no-owner --no-acl synthetic_source | age -r "$recipient" > "$review/archive/db.age"
+manifest() {
+  pg_dump -s --no-owner --no-acl "$1" | sed -E '/^\\(un)?restrict /d'
+  sql -d "$1" <<'SQL'
+SET TIME ZONE 'UTC';
+SELECT format('SELECT %L,count(*),encode(sha256(convert_to(coalesce(string_agg(h,'''' ORDER BY h),''''),''UTF8'')),''hex'') FROM (SELECT encode(sha256(convert_to(to_jsonb(t)::text,''UTF8'')),''hex'') h FROM %I.%I t) r',tablename,schemaname,tablename)
+FROM pg_tables WHERE schemaname='public' ORDER BY tablename
+\gexec
+SELECT format('SELECT %L,last_value,is_called FROM %I.%I',sequencename,schemaname,sequencename)
+FROM pg_sequences WHERE schemaname='public' ORDER BY sequencename
+\gexec
+SQL
+}
+manifest synthetic_source > "$review/source"
+pg_ctl -D "$cluster" -m fast -w stop
+cluster="$review/restoration"
+start_cluster
+createdb -T template0 synthetic_restore
+started=$(date +%s)
+size=$(wc -c < "$review/archive/db.age")
+dd if="$review/archive/db.age" of="$review/archive/truncated.age" bs=1 count=$((size - 1)) 2>/dev/null
+if age -d -i "$review/custodian/key" "$review/archive/truncated.age" >/dev/null 2>&1; then
+  echo 'Truncated archive unexpectedly authenticated' >&2; exit 1
+fi
+age-keygen -o "$review/custodian/wrong-key" 2>/dev/null
+if age -d -i "$review/custodian/wrong-key" "$review/archive/db.age" >/dev/null 2>&1; then
+  echo 'Wrong recovery identity unexpectedly authenticated' >&2; exit 1
+fi
+age -d -i "$review/custodian/key" "$review/archive/db.age" >/dev/null
+age -d -i "$review/custodian/key" "$review/archive/db.age" | pg_restore \
+  --single-transaction --exit-on-error --no-owner --no-acl -d synthetic_restore
+echo "Synthetic archive authentication and restore took $(($(date +%s) - started)) seconds, including corruption check."
+pg_ctl -D "$cluster" -l "$review/server.log" -w restart
+manifest synthetic_restore > "$review/restored"
+cmp "$review/source" "$review/restored"
+[[ $(sql -d synthetic_restore -c "SELECT count(*) FROM admin_sessions JOIN admin_users ON user_id=id") = 1 ]]
+[[ $(sql -d synthetic_restore -c "SELECT nextval('public.recovery_probe')") = 38 ]]
+[[ $(sql -d synthetic_restore -c "SELECT title||'/'||(payload::json->>'title') FROM experience JOIN publication_snapshots ON entity_id=id") = 'Draft v2/Public v1' ]]
+sql <<<"CREATE ROLE app_reader_writer LOGIN PASSWORD '$runtime_password'"
+sql -d synthetic_restore <<'SQL'
+GRANT USAGE ON SCHEMA public TO app_reader_writer;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO app_reader_writer;
+REVOKE ALL ON admin_schema_migrations FROM app_reader_writer;
+SQL
+export ADMIN_DATABASE_CA_PEM="$(cat "$cluster/server.crt")"
+export ADMIN_DATABASE_URL="postgresql://app_reader_writer:$runtime_password@127.0.0.1:$PGPORT/synthetic_restore?sslmode=verify-full"
+unset ADMIN_DATABASE_DIRECT_URL TEST_POSTGRES_URL
+export CI=1 PUBLIC_CONTENT_SOURCE=database
+node --input-type=module <<'JS'
+import assert from 'node:assert/strict';
+import {createPostgresStore} from './lib/admin/postgres-store.mjs';
+const db=createPostgresStore();
+const wrongHost = createPostgresStore({env: {...process.env, ADMIN_DATABASE_URL: process.env.ADMIN_DATABASE_URL.replace('@127.0.0.1:', '@localhost:')}});
+await assert.rejects(wrongHost.query('SELECT 1'), {code:'ERR_TLS_CERT_ALTNAME_INVALID'});
+assert.equal((await db.query('SELECT ssl FROM pg_stat_ssl WHERE pid=pg_backend_pid()'))[0].ssl,true);
+await assert.rejects(db.query('SELECT * FROM admin_schema_migrations'), {code:'42501'});
+await assert.rejects(db.query('CREATE TABLE public.denied(id int)'), {code:'42501'});
+JS
+npm run test:e2e -- tests/e2e/publishing.spec.ts -g 'apps: UI publication lifecycle'
+echo 'Restored schema, rows, audit, sequence, FK relationship, snapshots, restart, TLS, privileges and Admin publication checked.'

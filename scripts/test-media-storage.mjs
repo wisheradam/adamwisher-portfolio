@@ -8,7 +8,7 @@ const env={ADMIN_MEDIA_DRIVER:'s3',ADMIN_MEDIA_S3_BUCKET:'synthetic-review-bucke
 const sdk=createMediaStorage({env,send:async cmd=>{calls.push(cmd);return cmd.constructor.name==='GetObjectCommand'?{Body:Readable.from([Buffer.from('approved')])}:{};}}),key=randomUUID()+'.png';
 await sdk.put(key,Buffer.from('approved'),'image/png');eq(calls[0].input.IfNoneMatch,'*');eq(calls[0].input.ServerSideEncryption,'AES256');eq(calls[0].input.CacheControl,'private, no-store');eq(calls[0].input.Key,'media/'+key);eq(Buffer.from(await sdk.read(key)).toString(),'approved');await sdk.discard(key);eq(calls.at(-1).constructor.name,'DeleteObjectCommand');
 await assert.rejects(sdk.read('../secret'));n++;
-assert.throws(()=>createMediaStorage({env:{ADMIN_DATABASE_DRIVER:'neon'}}).check());n++;
+assert.throws(()=>createMediaStorage({env:{ADMIN_DATABASE_DRIVER:'postgres'}}).check());n++;
 assert.throws(()=>createMediaStorage({env:{...env,ADMIN_MEDIA_S3_PREFIX:'../unsafe'}}).check());n++;
 const broken=createMediaStorage({env,send:async()=>{throw Error('Storage down');}});await assert.rejects(broken.put(key,Buffer.from('x'),'image/png'));n++;
 const oversized=createMediaStorage({env,send:async()=>({Body:Readable.from([Buffer.alloc(4*1024*1024+1)])})});await assert.rejects(oversized.read(key),/size limit/);n++;

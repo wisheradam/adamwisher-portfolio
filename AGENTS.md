@@ -108,16 +108,17 @@ additional service-specific conventions; never copy actual credentials into Git.
   values. Dynamic SQL identifiers must come from existing allowlists. Keep row
   locks, working writes, publication changes and audit writes in one transaction;
   audit/snapshot failures must roll everything back.
-- Neon uses `ADMIN_DATABASE_DRIVER=neon`, TLS `ADMIN_DATABASE_URL` at runtime,
-  and a direct `ADMIN_DATABASE_DIRECT_URL` for explicit CLI migrations/bootstrap.
-  Verify the applicable driver on the exact deployed revision. This candidate
-  fails closed on production database access without an explicit driver.
+- The standard PostgreSQL driver uses `ADMIN_DATABASE_DRIVER=postgres`,
+  `ADMIN_DATABASE_URL` at runtime, and `ADMIN_DATABASE_DIRECT_URL` for explicit
+  CLI migrations/bootstrap. Both require `sslmode=verify-full`. Use
+  `ADMIN_DATABASE_CA_PEM` for a private trust root. Use distinct runtime and
+  database owner roles. Production database access requires an explicit driver.
   PGlite defaults to `.data/admin-pg`; set a separate `ADMIN_DB_PATH` for tests.
   Aurora uses `ADMIN_DATABASE_DRIVER=aurora-data-api` and server-side
   `ADMIN_DB_RESOURCE_ARN`, `ADMIN_DB_SECRET_ARN`, `ADMIN_DB_NAME`, `AWS_REGION`.
   Live acceptance is separate from repository support. See the
-  [Neon review](docs/neon-postgresql.md#candidate-review--november-29-2026)
-  for the candidate and production boundaries.
+  [standalone PostgreSQL runbook](docs/standalone-postgresql.md) for recovery
+  and production acceptance.
 - For a fresh isolated review store, explicitly run `npm run admin:migrate`,
   then `npm run admin:bootstrap` with `ADMIN_BOOTSTRAP_EMAIL` and a matching
   scrypt `ADMIN_PASSWORD_HASH`. Bootstrap does not reset existing users.
