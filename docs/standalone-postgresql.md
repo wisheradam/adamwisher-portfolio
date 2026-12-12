@@ -5,7 +5,8 @@
 The Admin Store uses parameterized PostgreSQL queries and one checked-out
 connection per transaction. The process pool allows four sessions with a
 10-second idle timeout. Budget four sessions per warm process, plus migration,
-backup and operator connections. Rehearse the aggregate budget under hosted
+backup and operator connections. Grant the runtime SELECT and INSERT on the
+audit table and keep ledger access with the migration role. Rehearse the aggregate budget under hosted
 concurrency before cutover. Use a task-local read/write login with explicit
 schema and table grants, a separate migration and restore owner, and a
 read-only backup role with the required table and sequence privileges. Keep
@@ -30,13 +31,14 @@ endpoints were unavailable during inventory. Resource ownership, utilization,
 available capacity, role eligibility and database reachability require
 separate verification before reuse.
 
-AWS documents the network connector for Amplify **Gen 3**. The current site is
-Amplify Hosting, and the inspection established no usable private TCP path.
+AWS lists private VPC resources as unsupported on the current Amplify Hosting
+product. Its network connector is available on Amplify **Gen 3**. No live
+PostgreSQL connection from the current app was tested.
 An SSR compute role authorizes AWS API calls. Private PostgreSQL routing requires
 a supported runtime network attachment or moving the SSR workload into the
 database network. A public PostgreSQL endpoint would require a verified,
 restricted source network and fails the current private connectivity
-requirement. [Amplify comparison](https://docs.aws.amazon.com/amplify/latest/userguide/compare-amplify-hosting.html), [network connectors](https://docs.aws.amazon.com/amplify/latest/userguide/customize-your-app-vpc.html), [SSR compute roles](https://aws.amazon.com/about-aws/whats-new/2025/02/amplify-hosting-iam-roles-ssr-applications/)
+requirement. [Amplify comparison](https://docs.aws.amazon.com/amplify/latest/userguide/amplify-gen3-vs-amplify-hosting.html), [network connectors](https://docs.aws.amazon.com/amplify/latest/userguide/customize-your-app-vpc.html), [SSR compute roles](https://aws.amazon.com/about-aws/whats-new/2025/02/amplify-hosting-iam-roles-ssr-applications/)
 
 | Option | Estimated incremental USD/month | Conditions |
 |---|---:|---|

@@ -114,6 +114,7 @@ sql -d synthetic_restore <<'SQL'
 GRANT USAGE ON SCHEMA public TO app_reader_writer;
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO app_reader_writer;
 REVOKE ALL ON admin_schema_migrations FROM app_reader_writer;
+REVOKE UPDATE, DELETE ON audit_events FROM app_reader_writer;
 SQL
 export ADMIN_DATABASE_CA_PEM="$(cat "$cluster/server.crt")"
 export ADMIN_DATABASE_URL="postgresql://app_reader_writer:$runtime_password@127.0.0.1:$PGPORT/synthetic_restore?sslmode=verify-full"
@@ -128,6 +129,7 @@ await assert.rejects(wrongHost.query('SELECT 1'), {code:'ERR_TLS_CERT_ALTNAME_IN
 assert.equal((await db.query('SELECT ssl FROM pg_stat_ssl WHERE pid=pg_backend_pid()'))[0].ssl,true);
 await assert.rejects(db.query('SELECT * FROM admin_schema_migrations'), {code:'42501'});
 await assert.rejects(db.query('CREATE TABLE public.denied(id int)'), {code:'42501'});
+await assert.rejects(db.query("DELETE FROM audit_events WHERE id='audit'"), {code:'42501'});
 JS
 npm run test:e2e -- tests/e2e/publishing.spec.ts -g 'apps: UI publication lifecycle'
 echo 'Restored schema, rows, audit, sequence, FK relationship, snapshots, restart, TLS, privileges and Admin publication checked.'

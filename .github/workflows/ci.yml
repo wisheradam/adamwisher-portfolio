@@ -10,6 +10,14 @@ permissions:
   contents: read
 
 jobs:
+  production-dependency-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm audit --omit=dev --package-lock-only --audit-level=low
   quality:
     runs-on: ubuntu-latest
     steps:
