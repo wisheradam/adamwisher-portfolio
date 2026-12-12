@@ -22,6 +22,7 @@
   "dependencies": {
     "@aws-sdk/client-dynamodb": "^3.1163.0",
     "@aws-sdk/client-rds-data": "^3.1169.0",
+    "@aws-sdk/client-s3": "3.1169.0",
     "@aws-sdk/client-sesv2": "^3.1163.0",
     "@electric-sql/pglite": "^0.5.16",
     "@splinetool/react-spline": "^3.1.1",
@@ -30,6 +31,7 @@
     "framer-motion": "^11.11.9",
     "lucide-react": "^0.451.0",
     "next": "^15.5.29",
+    "pg": "8.16.3",
     "react": "^19.1.1",
     "react-dom": "^19.1.1",
     "tailwind-merge": "^2.5.4"

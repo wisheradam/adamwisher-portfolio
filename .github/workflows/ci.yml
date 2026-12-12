@@ -4,12 +4,23 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
+    branches: [main, feature/s3-media-storage]
 
 permissions:
   contents: read
 
 jobs:
+  dependency-audits:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --package-lock-only --audit-level=low
+      - name: Audit all dependencies
+        run: npm audit --include=dev --package-lock-only --audit-level=low
   quality:
     runs-on: ubuntu-latest
     steps:
@@ -24,6 +35,14 @@ jobs:
         run: npm ci
       - name: Validate repository engineering skills
         run: node scripts/validate-engineering-skills.mjs
+      - name: Media storage failure and publication security
+        run: node scripts/test-media-storage.mjs
+      - name: Standard PostgreSQL adapter contract
+        run: node scripts/test-standalone-store.mjs
+      - name: Migration tracking and recovery
+        run: node scripts/test-migration-engine.mjs
+      - name: Encrypted synthetic content restore
+        run: node scripts/test-encrypted-content-restore.mjs
       - name: Lint
         run: npm run lint
       - name: Type check
@@ -50,6 +69,11 @@ jobs:
         run: npm run test:admin-security
       - name: Install pinned Playwright Chromium and OS dependencies
         run: npx playwright install --with-deps chromium
+      - name: Independent PostgreSQL encrypted recovery and restored Admin acceptance
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y age postgresql openssl
+          bash scripts/test-standalone-postgres.sh --isolated
       - name: Configure isolated browser test database
         run: |
           node - <<'NODE'
