@@ -85,6 +85,14 @@ try{
  const uploaded=await req('/api/admin/media',{method:'POST',headers:{origin:base,cookie:editorCookie},body:valid});assert.equal(uploaded.status,201,await uploaded.clone().text());const asset=await uploaded.json();
  assert.equal((await req(`/api/admin/media/${asset.id}/file`,{headers:{cookie:editorCookie}})).status,200);
  assert.equal((await req(`/api/admin/media/${asset.id}/file`)).status,401);
+ const attachmentPath='/api/admin/records/projects/'+record.id;
+ const setAttachment=(headers,body)=>req(attachmentPath,{method:'PATCH',headers,body:JSON.stringify(body)});
+ assert.equal((await setAttachment(viewerHeaders,{attachment_ids:[asset.id]})).status,403);
+ assert.equal((await setAttachment(editorHeaders,{attachment_ids:[asset.id]})).status,200);
+ assert.equal((await req('/api/media/'+asset.id)).status,404);
+ assert.equal((await setAttachment(ownerHeaders,{status:'PUBLISHED',visibility:'PUBLIC'})).status,200);
+ assert.equal((await setAttachment(editorHeaders,{attachment_ids:[]})).status,403);
+ assert.equal((await setAttachment(ownerHeaders,{status:'DRAFT',attachment_ids:[]})).status,200);
  const editMedia=await req(`/api/admin/media/${asset.id}`,{method:'PATCH',headers:editorHeaders,body:JSON.stringify({alt_text:'Single pixel'})});assert.equal(editMedia.status,200);
  const reference=await req('/api/admin/modules/experience',{method:'POST',headers:editorHeaders,body:JSON.stringify({company:'Media Company',title:'Media Role',company_logo_media_id:asset.id})});assert.equal(reference.status,201,await reference.clone().text());
  assert.equal((await req(`/api/admin/media/${asset.id}`,{method:'DELETE',headers:ownerHeaders})).status,409);

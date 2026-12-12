@@ -4,7 +4,7 @@ import { store, type Query, type Row } from "./db";
 export const publicationTables = ['experience','education_records','certifications','products','releases','timeline_events'] as const;
 export type PublicationTable = typeof publicationTables[number];
 export function hasPublication(table:string):table is PublicationTable{return publicationTables.includes(table as PublicationTable);}
-const content = (row:Row) => Object.fromEntries(Object.entries(row).filter(([key])=>!['status','published_at','updated_at','updated_by','publication_state'].includes(key)).sort(([a],[b])=>a.localeCompare(b)));
+const content = (row:Row) => Object.fromEntries(Object.entries(row).filter(([key,value])=>!(key==="attachment_ids"&&value===null)&&!['status','published_at','updated_at','updated_by','publication_state'].includes(key)).sort(([a],[b])=>a.localeCompare(b)));
 export async function publicationState(table:string,rows:Row[]):Promise<Row[]> {
  if(!hasPublication(table)||!rows.length)return rows;
  const snapshots=await store.query('SELECT entity_id,payload FROM publication_snapshots WHERE entity_type=$1',[table]);

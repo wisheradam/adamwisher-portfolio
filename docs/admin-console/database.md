@@ -18,6 +18,7 @@ until the intended data and audit state have been checked.
 | [003 Apps publishing](../../lib/admin/migrations/003_apps_publishing.sql) | Product lifecycle, presentation fields and link metadata |
 | [004 Modules](../../lib/admin/migrations/004_modules.sql) | Media metadata, Experience, Education, Certifications, Releases, Timeline, SEO, redirects and flags |
 | [005 Snapshots](../../lib/admin/migrations/005_publication_snapshots.sql) | Current published content keyed by entity type and record ID, with a conservative backfill |
+| [006 Record attachments](../../lib/admin/migrations/006_record_attachments.sql) | Ordered Project and App Media Library associations |
 
 ```mermaid
 erDiagram

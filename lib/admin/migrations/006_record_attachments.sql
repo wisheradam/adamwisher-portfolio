@@ -1,0 +1,2 @@
+ALTER TABLE projects ADD COLUMN IF NOT EXISTS attachment_ids TEXT;
+ALTER TABLE products ADD COLUMN IF NOT EXISTS attachment_ids TEXT;

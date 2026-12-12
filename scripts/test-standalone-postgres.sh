@@ -49,9 +49,9 @@ sql -U reviewer -d synthetic_source <<'SQL'
 INSERT INTO admin_users(id,email,password_hash,role,created_at,updated_at)
 VALUES ('legacy-owner','legacy@example.test','synthetic-disabled','SUPER_ADMIN','now','now');
 INSERT INTO media_assets(id,storage_key,original_filename,display_name,mime_type,file_size,created_at,updated_at,uploaded_by)
-VALUES ('legacy-logo','12345678-abcd-abcd-abcd-123456789abc.png','legacy.png','Legacy logo','image/png',4,'now','now','legacy-owner');
+VALUES ('00000000-0000-4000-8000-000000000001','12345678-abcd-abcd-abcd-123456789abc.png','legacy.png','Legacy logo','image/png',4,'now','now','legacy-owner');
 INSERT INTO experience(id,company,title,status,visibility,created_at,updated_at,updated_by,company_logo_media_id)
-VALUES ('fixture','Synthetic','Public v1','PUBLISHED','PUBLIC','now','now','legacy-owner','legacy-logo');
+VALUES ('fixture','Synthetic','Public v1','PUBLISHED','PUBLIC','now','now','legacy-owner','00000000-0000-4000-8000-000000000001');
 SQL
 node scripts/admin-migrate.mjs | tee "$review/migrate"
 node scripts/admin-migrate.mjs | tee "$review/replay"
@@ -59,10 +59,10 @@ node --input-type=module - "$review/migrate" "$review/replay" <<'JS'
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const results = process.argv.slice(2).map(file => JSON.parse(readFileSync(file,'utf8').split(': ')[1]));
-assert.deepEqual(results[0].applied, ['005_publication_snapshots']);
+assert.deepEqual(results[0].applied, ['005_publication_snapshots', '006_record_attachments']);
 assert.equal(results[0].skipped.length, 4);
 assert.deepEqual(results[1].skipped, [...results[0].skipped, ...results[0].applied]);
-console.log('Legacy PostgreSQL upgrade: four pre-checksum ledger entries preserved, migration 005 applied and all five skipped on replay.');
+console.log('Legacy PostgreSQL upgrade: four pre-checksum ledger entries preserved, migrations 005/006 applied and all six skipped on replay.');
 JS
 node scripts/test-postgres-integration.mjs
 node scripts/test-publication-runtime.mjs
@@ -78,6 +78,9 @@ WHERE id='legacy-owner';
 CREATE SEQUENCE public.recovery_probe START 37;
 SELECT nextval('public.recovery_probe');
 UPDATE experience SET title='Draft v2',status='DRAFT' WHERE id='fixture';
+INSERT INTO projects(id,slug,title,status,visibility,attachment_ids,created_at,updated_at,updated_by)
+VALUES ('attachment-fixture','attachment-fixture','Synthetic project','PUBLISHED','PUBLIC',
+        '["00000000-0000-4000-8000-000000000001"]','now','now','legacy-owner');
 INSERT INTO audit_events(id,actor_id,action,entity_type,entity_id,created_at)
 SELECT 'audit',id,'PUBLISHED','experience','fixture','now' FROM admin_users;
 INSERT INTO admin_sessions(token_hash,user_id,session_version,expires_at,created_at)
@@ -128,8 +131,9 @@ cmp "$review/source" "$review/restored"
 [[ $(sql -d synthetic_restore -c "SELECT count(*) FROM admin_sessions JOIN admin_users ON user_id=id") = 1 ]]
 [[ $(sql -d synthetic_restore -c "SELECT nextval('public.recovery_probe')") = 38 ]]
 [[ $(sql -d synthetic_restore -c "SELECT title||'/'||(payload::json->>'title') FROM experience JOIN publication_snapshots ON entity_id=id") = 'Draft v2/Public v1' ]]
-[[ $(sql -d synthetic_restore -c "SELECT count(*) FROM admin_schema_migrations WHERE length(checksum)=64") = 5 ]]
+[[ $(sql -d synthetic_restore -c "SELECT count(*) FROM admin_schema_migrations WHERE length(checksum)=64") = 6 ]]
 [[ $(sql -d synthetic_restore -c "SELECT storage_key FROM publication_snapshots JOIN media_assets ON media_assets.id=payload::json->>'company_logo_media_id'") = '12345678-abcd-abcd-abcd-123456789abc.png' ]]
+[[ $(sql -d synthetic_restore -c "SELECT storage_key FROM projects JOIN media_assets ON attachment_ids::jsonb ? media_assets.id WHERE projects.id='attachment-fixture'") = '12345678-abcd-abcd-abcd-123456789abc.png' ]]
 node --input-type=module <<'JS'
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';

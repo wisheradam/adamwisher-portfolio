@@ -1,12 +1,13 @@
 import { publicationState,syncPublication } from "./publication";
+import { parseAttachmentIds } from "./attachment-ids";
 import { randomUUID } from "node:crypto";
 import { store, type Query } from "./db";
 
 export type Kind = "projects" | "products";
 export const kinds: Kind[] = ["projects", "products"];
 const fields: Record<Kind, string[]> = {
-  projects: ["slug","title","summary","body","category","role","status","visibility","featured","sort_order","seo_title","seo_description"],
-  products: ["slug","title","type","summary","body","status","visibility","version","website_url","github_url","featured"],
+  projects: ["slug","title","summary","body","category","role","status","visibility","featured","sort_order","seo_title","seo_description","attachment_ids"],
+  products: ["slug","title","type","summary","body","status","visibility","version","website_url","github_url","featured","attachment_ids"],
 };
 const statuses: Record<Kind, string[]> = {
   projects: ["DRAFT","REVIEW","PUBLISHED","ARCHIVED"],
@@ -20,6 +21,12 @@ export function validate(kind: Kind, raw: unknown): Record<string, string | numb
   for (const field of fields[kind]) {
     if (!(field in input)) continue;
     const value = input[field];
+    if (field === "attachment_ids") {
+      if (!Array.isArray(value)) throw new Error("Invalid attachments");
+      const ids = parseAttachmentIds(value);
+      output[field] = ids.length ? JSON.stringify(ids) : null;
+      continue;
+    }
     if (field === "featured" || field === "sort_order") {
       if (!Number.isSafeInteger(value) || Number(value) < 0 || Number(value) > 100000) throw new Error(`Invalid ${field}`);
       output[field] = Number(value); continue;
@@ -46,16 +53,28 @@ export async function list(kind: Kind, search: string, offset: number) {
 export async function get(kind: Kind, id: string) {
   return (await store.query(`SELECT * FROM ${kind} WHERE id=$1 AND deleted_at IS NULL`,[id]))[0];
 }
-export async function write(kind: Kind, data: Record<string,string|number|null>, actor: string, id?: string) {
+export class RecordPublishPermissionError extends Error {}
+export async function write(kind: Kind, data: Record<string,string|number|null>, actor: string, id?: string, allowPublish = true) {
   const now = new Date().toISOString();
   return store.transaction(async query => {
     const before = id ? (await query(`SELECT * FROM ${kind} WHERE id=$1 AND deleted_at IS NULL FOR UPDATE`,[id]))[0] : undefined;
     if(before&&data.updated_at!==undefined&&data.updated_at!==before.updated_at)throw new Error("Record changed. Reload before saving.");
     if (id && !before) throw new Error("Not found");
+    if (!allowPublish && (data.status === "PUBLISHED" || data.status === "ARCHIVED" ||
+       (kind === "projects" && before?.status === "PUBLISHED"))) throw new RecordPublishPermissionError();
+    // Lock attachments in a stable order to serialize against media replacement/deletion.
+    if (data.attachment_ids !== undefined || data.status === "PUBLISHED") {
+      const ids = parseAttachmentIds(data.attachment_ids === undefined ? before?.attachment_ids : data.attachment_ids);
+      for (const mediaId of ids.sort()) {
+        const assets = await query("SELECT id FROM media_assets WHERE id=$1 AND deleted_at IS NULL FOR UPDATE", [mediaId]);
+        if (!assets.length) throw new Error("Invalid attachment: choose available Media Library files");
+      }
+    }
     const entityId = id ?? randomUUID();
     const values: Record<string, string|number|boolean|null> = { ...(before ?? {}), ...data, id: entityId, created_at: before?.created_at ?? now, updated_at: now, updated_by: actor };
     if (!values.slug || !values.title || (kind === "products" && !values.type)) throw new Error("Slug, title and type are required");
-    validate(kind,values);
+    const {attachment_ids: _encodedAttachments, ...recordFields} = values;
+    validate(kind,recordFields);
     const columns = Object.keys(values).filter(k => ["id","created_at","updated_at","updated_by","published_at",...fields[kind]].includes(k));
     if(data.status==="PUBLISHED" && !before?.published_at) {values.published_at=now;if(!columns.includes("published_at"))columns.push("published_at");}
     const placeholders=columns.map((_,i)=>`$${i+1}`);

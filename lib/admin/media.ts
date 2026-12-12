@@ -1,6 +1,7 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { createMediaStorage,StorageError } from "./media-storage.mjs";
+import { parseAttachmentIds } from "./attachment-ids";
 import { publishedRows } from "./publication";
 import { knowledgeCutover } from "./public-knowledge";
 import { publicFlag } from "./public-flags";
@@ -20,7 +21,13 @@ export function inspectMedia(name:string,mime:string,bytes:Uint8Array){
  return {ext,width:mime==="image/png"?Buffer.from(bytes).readUInt32BE(16):null,height:mime==="image/png"?Buffer.from(bytes).readUInt32BE(20):null};
 }
 const refs=["experience:company_logo_media_id","education_records:media_id","certifications:certificate_media_id","releases:media_id","timeline_events:media_id","seo_metadata:og_image_media_id"] as const;
-async function usage(query:Query,id:string){const found=[];for(const entry of refs){const [table,column]=entry.split(":");const rows=await query(`SELECT COUNT(*) AS count FROM ${table} WHERE ${column}=$1 AND deleted_at IS NULL`,[id]);if(Number(rows[0].count)>0)found.push(`${table}: ${rows[0].count}`);}const published=await query("SELECT COUNT(*) AS count FROM publication_snapshots WHERE payload::jsonb->>'company_logo_media_id'=$1 OR payload::jsonb->>'media_id'=$1 OR payload::jsonb->>'certificate_media_id'=$1",[id]);if(Number(published[0].count)>0)found.push(`Published snapshots: ${published[0].count}`);return found;}
+async function usage(query:Query,id:string){const found=[];for(const entry of refs){const [table,column]=entry.split(":");const rows=await query(`SELECT COUNT(*) AS count FROM ${table} WHERE ${column}=$1 AND deleted_at IS NULL`,[id]);if(Number(rows[0].count)>0)found.push(`${table}: ${rows[0].count}`);}const published=await query("SELECT COUNT(*) AS count FROM publication_snapshots WHERE payload::jsonb->>'company_logo_media_id'=$1 OR payload::jsonb->>'media_id'=$1 OR payload::jsonb->>'certificate_media_id'=$1",[id]);if(Number(published[0].count)>0)found.push(`Published snapshots: ${published[0].count}`);
+ const recordLinks=await query(`SELECT id FROM projects WHERE deleted_at IS NULL AND attachment_ids::jsonb ? $1
+ UNION ALL SELECT id FROM products WHERE deleted_at IS NULL AND attachment_ids::jsonb ? $1
+ UNION ALL SELECT entity_id FROM publication_snapshots WHERE entity_type='products'
+ AND (payload::jsonb->>'attachment_ids')::jsonb ? $1 LIMIT 1`,[id]);
+ if(recordLinks.length)found.push("Project or app attachments");
+ return found;}
 export async function mediaUsage(id:string){root();return usage(store.query,id);}
 export async function listMedia(search:string,page:number){root();return store.query("SELECT id,original_filename,display_name,mime_type,file_size,width,height,alt_text,caption,created_at,updated_at FROM media_assets WHERE deleted_at IS NULL AND display_name ILIKE $1 ORDER BY created_at DESC LIMIT 25 OFFSET $2",[`%${search}%`,page*25]);}
 export async function getMedia(id:string){root();return (await store.query("SELECT * FROM media_assets WHERE id=$1 AND deleted_at IS NULL",[id]))[0];}
@@ -55,6 +62,13 @@ export async function deleteMedia(id:string,actor:string){root();return store.tr
 
 export async function getPublicMediaFile(id:string){
  if(process.env.PUBLIC_CONTENT_SOURCE!=="database")throw new MediaError("Not found",404);
+ const linked = await store.query(`SELECT id FROM projects WHERE status='PUBLISHED' AND visibility='PUBLIC'
+ AND deleted_at IS NULL AND attachment_ids::jsonb ? $1 LIMIT 1`, [id]);
+ if (linked.length) return getMediaFile(id);
+ const publishedApps = await store.query(`SELECT entity_id FROM publication_snapshots WHERE entity_type='products'
+ AND payload::jsonb->>'visibility'='PUBLIC' AND payload::jsonb->>'deleted_at' IS NULL
+ AND (payload::jsonb->>'attachment_ids')::jsonb ? $1 LIMIT 1`,[id]);
+ if (publishedApps.length) return getMediaFile(id);
  let eligible=false;
  const candidates=await store.query("SELECT DISTINCT entity_type FROM publication_snapshots WHERE payload::jsonb->>'company_logo_media_id'=$1 OR payload::jsonb->>'media_id'=$1 OR payload::jsonb->>'certificate_media_id'=$1",[id]);
  for(const table of ["experience","education_records","certifications","releases","timeline_events"] as const){
@@ -67,4 +81,13 @@ export async function getPublicMediaFile(id:string){
  }
  if(!eligible)throw new MediaError("Not found",404);
  return getMediaFile(id);
+}
+
+export async function attachmentFiles(value: unknown) {
+ const ids = parseAttachmentIds(value);
+ if (!ids.length) return [];
+ const rows = await store.query(`SELECT id,original_filename FROM media_assets WHERE deleted_at IS NULL
+ AND id IN (${ids.map((_,i)=>`$${i+1}`).join(",")})`, ids);
+ const byId = new Map(rows.map(row => [row.id, String(row.original_filename)]));
+ return ids.flatMap(id => byId.has(id) ? [{id,filename:byId.get(id)!}] : []);
 }

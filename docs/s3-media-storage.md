@@ -41,7 +41,7 @@ No browser credentials, public ACLs, bucket listing, presigned links or direct o
 SDK request bodies/credentials are not logged. S3 response streams are consumed/destroyed.
 
 `GET /api/media/{id}` is the new public delivery boundary. It requires database source
-opt-in and a currently PUBLIC, nondeleted approved snapshot referencing the asset. Factual
+opt-in and a current public Project attachment or approved public snapshot referencing the asset. Factual
 Experience/Education/Certification references also require exact knowledge cutover; Release
 and Timeline references honor their public flags and parent eligibility. Working Draft
 references alone never grant access. Private/protected project body links are not scraped.
@@ -49,10 +49,15 @@ Every new request checks eligibility; unpublish removes it. No cross-request eli
 cache. Downloads already in flight or already saved cannot be revoked. Headers include
 private/no-store, nosniff, sandbox CSP and noindex. No credential or object key is returned.
 
-Source-controlled covers/materials stay unchanged. Legacy Projects have no uploaded-cover
-or attachment fields; this PR does not invent a new Project CMS or add snapshot support.
-The public endpoint supports approved image/PDF media references in existing structured
-modules. Uploaded Project attachments need a separately reviewed relation/publication model.
+Project and App editors can associate up to 12 distinct Media Library files
+per record and save them in order. App attachments are frozen in the published
+snapshot until promotion. Project attachments follow the existing live record
+model, with publish permission required on edits to an already-published
+Project. Draft-only and private files stay behind Admin authentication. The
+public download route authorizes the current published reference and retains
+the bucket as private. Removal unlinks the file; the Media Library keeps an
+asset while any active record or published snapshot references it.
+
 
 ## Failure coordination and recovery
 

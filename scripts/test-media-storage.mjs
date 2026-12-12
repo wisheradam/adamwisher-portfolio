@@ -36,7 +36,13 @@ try{
  eq((await getPublicMediaFile(asset.id)).row.id,asset.id);
  await query("UPDATE experience SET status='DRAFT',title='unpublished' WHERE id='e'");eq((await getPublicMediaFile(asset.id)).row.id,asset.id);
  row=(await query("UPDATE experience SET status='ARCHIVED' WHERE id='e' RETURNING *"))[0];await store.transaction(q=>syncPublication(q,'experience',row,'ARCHIVED','fixture'));await assert.rejects(getPublicMediaFile(asset.id),/Not found/);n++;
+ const {write}=load('records');
+ const app=await write('products',{slug:'attachment-audit',title:'Attachment audit',type:'WEB_APP',status:'DRAFT',visibility:'PUBLIC'},'fixture');
  const before=objects.size;await db.exec("ALTER TABLE audit_events ADD CONSTRAINT reject_fixture CHECK(actor_id<>'fixture') NOT VALID");await assert.rejects(saveMedia(file,'fixture'));n++;eq(objects.size,before);assert.ok(discards>0);n++;
+ await assert.rejects(write('products',{status:'PUBLISHED',attachment_ids:JSON.stringify([asset.id])},'fixture',app.id));
+ assert.equal((await query('SELECT attachment_ids FROM products WHERE id=$1',[app.id]))[0].attachment_ids,null);
+ assert.equal((await query("SELECT entity_id FROM publication_snapshots WHERE entity_type='products' AND entity_id=$1",[app.id])).length,0);
+ console.log('Attachment audit rollback: working association and public snapshot both unchanged.');
  failRead=true;await assert.rejects(saveMedia(file,'fixture'));n++;eq(objects.size,before+1); // Unknown metadata outcome retains object for reconciliation.
  console.log(`Media storage: ${n} assertions passed (SDK request policy, failure paths, metadata/audit rollback, compensation, uncertain retention, immutable replacement, references and public snapshot eligibility; mocked S3, no live bucket)`);
 }finally{await db.close();}
