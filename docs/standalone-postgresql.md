@@ -152,3 +152,97 @@ custody, release evidence and the historical PR. Obtain a separate
 authorization for each destructive or credential change. Retire application
 credentials, schedules and obsolete infrastructure before any approved
 project deletion. Verify absence of consumers and residual charges afterward.
+
+## Consolidated release candidate and hosting decision
+
+### Integration checkpoint
+
+The consolidated candidate incorporates the deployed main revision
+`34c7687ff86dc35e64838c0baa54f7b8ddedca97` into Draft PR #24 by a
+fast-forward publication of a merge commit. Main's complete locked dependency
+graph takes precedence. The candidate adds only the PostgreSQL and S3
+dependency graphs, retaining Next.js 15.5.29, sharp 0.35.5 and source-map-js
+1.2.2 exactly. The runtime, recovery harness, and private media configuration
+are the existing standalone implementation. The candidate contains both
+features without an intermediate Neon deployment.
+
+| PR | Review and retirement plan |
+|---|---|
+| #24 | Keep the current draft against the S3 branch until the owner approves retargeting to main. After retargeting, review the full main-relative diff, verify the new merge-ref CI, and obtain separate merge and deployment approvals. |
+| #16 | Preserve the draft, branch and private S3 review evidence. Use its pinned revision as the provenance of the media implementation already in #24. |
+| #14 | Preserve the draft, branch and Neon recovery evidence. Use its pinned revision for historical review and any separately authorized recovery. |
+
+Once #24 is accepted and the owner verifies the hosted cutover, media
+reconciliation and rollback, record the supersession explicitly before
+requesting approval to retire #14 and #16. Archive review evidence and keep
+pinned revisions available. PR retirement and cloud resource retirement are
+separate decisions. Stockholm Amplify reported a successful deploy of main
+at the revision above, with main auto-build enabled, auto-branch creation
+disabled, PR previews disabled, and zero listed webhooks. A future merge to
+main can trigger production deployment.
+
+### Read-only capacity assessment
+
+The December 12 inventory used 14 days of one-hour CloudWatch/Lightsail
+aggregates, 336 datapoints per reported metric. Peak is the maximum reported
+within the window. Host access, filesystem free space and memory headroom
+remain unverified.
+
+| Instance role | Provisioned capacity | CPU mean / peak | Suitability |
+|---|---|---:|---|
+| Frankfurt production mail EC2 | Graviton t4g.small, 2 GiB RAM, encrypted 10 GiB gp3 | 0.85% / 38.90% | Standard CPU credits stayed above 575 of 576. Ubuntu 24.04, IMDSv2 required, SSM reported Online. Public SMTP, IMAP and HTTPS share the host. Co-hosting puts mail, site and database in one failure and security boundary. Exclude from the production shortlist. |
+| Frankfurt 1 GiB WordPress | 40 GB disk | 0.17% / 99.82% | Existing public WordPress workload and publicly allowed SSH. Exclude from the shortlist. |
+| Frankfurt 1 GiB Ubuntu demo | 40 GB disk | 0.53% / 41.46% | Low CPU and ample burst balance. The installed workload, peak resident memory, disk headroom and private-media access are unverified. |
+| Frankfurt 2 GiB Ubuntu service | 60 GB disk | 0.11% / 46.34% | Strongest reuse candidate on paper, with burst capacity above 99.9%. Existing service ownership, free RAM and disk, public ingress changes and a safe role-based AWS access path remain unverified. |
+| Virginia 2 GiB production WordPress | 60 GB disk | 0.84% / 78.39% | Existing unrelated production workload and a different region. Exclude from the shortlist. |
+
+Frankfurt EC2 status failures were zero. The instance-only CloudWatch agent
+queries returned no memory or disk-usage datapoints. Lightsail CPU and burst
+graphs establish CPU headroom only. Before approving reuse, require the owner
+to confirm the Ubuntu service's role, then measure peak resident memory, free
+space and disk latency during an isolated test with CI-built Next.js artifacts,
+concurrent SSR/image requests, PostgreSQL, and a backup. Allow headroom for
+both app versions during restart and restore. Avoid building on the 2 GiB host.
+[AWS burstable instances](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/burstable-credits-baseline-concepts.html),
+[Lightsail metrics](https://docs.aws.amazon.com/lightsail/latest/userguide/understanding-instance-health-metrics-in-amazon-lightsail.html)
+
+### Decision and cost envelope
+
+**Recommended candidate for an authorized rehearsal: retain Stockholm Amplify
+and use a private Stockholm Aurora PostgreSQL Serverless v2 Standard writer
+through the existing Data API adapter.** Keep the standard PostgreSQL adapter
+for portability and use a private, short-lived operator path for independent
+native backups and restores. This avoids a site DNS cutover and leaves the
+mail host isolated. Gate production on measured recurring cost and acceptable
+cold-resume latency. No option is currently proven secure and reliably within
+the provisional USD 15/month incremental budget.
+
+| Consideration | Reuse 2 GiB Frankfurt Ubuntu | Retain Amplify plus Stockholm Aurora |
+|---|---|---|
+| Monthly cost relative to today | USD 0 for already-paid compute if capacity is confirmed, plus backup storage, requests, logging, transfer, and any disk expansion or credential infrastructure. The existing host bill and residual Amplify rollback cost still apply. | Existing Amplify usage plus about USD 14.55/month in the modeled low-load case. Existing Amplify baseline usage is held constant. At continuous 0.5 ACU the modeled increment is USD 55.15/month. |
+| Security | Public TLS reverse proxy on 443. Bind Next.js and verified PostgreSQL TLS to loopback or private networking, with separate OS and DB identities, firewall restrictions, and role-based AWS access for S3 and existing app integrations. Prove this access path before selecting Lightsail. | Private encrypted DB, IAM-scoped HTTPS Data API and Secrets Manager, app role restricted to its cluster and runtime secret, separate migration identity, bucket/prefix-scoped S3 access. Verify all runtime configuration with secrets kept server-side. |
+| Availability and operations | One host and one AZ. OS patching, disk pressure, a traffic spike or host failure can affect both services. Owner operates the reverse proxy, DB maintenance, monitoring and restores. | Amplify remains the frontend. Aurora has managed distributed storage and recovery, with a single writer that still has restart, maintenance and cold-resume exposure. A second instance is outside this budget model. |
+| Deployment and rollback | Stage behind a test hostname. Switch DNS only after approval and retain Amplify plus a known-good artifact. DNS rollback can be delayed by caches. Reconcile new writes before reverting the database. | Stage through a separately approved preview. Keep the current domain and previous Amplify deployment as app rollback. Keep source and version-pinned media available and reconcile new writes before any DB switchback. |
+
+The Aurora model assumes 75 ACU-hours at USD 0.14 (0.5 ACU for five hours/day
+over 30 days), 20 GB at USD 0.11/GB-month, two Secrets Manager secrets at USD
+0.40 each, one million storage I/Os at USD 0.21/million, and 100,000 billable
+Data API request units at USD 0.35/million. It includes USD 0.05 for Secrets
+Manager requests, USD 0.25 for small versioned S3 media and backup storage
+and requests, and USD 0.50 as a combined allowance for logging and a short-lived
+recovery runner. The allowances depend on actual object sizes, traffic and
+network design. The model excludes tax, labor, new fixed-cost networking and
+excess backup retention. It uses no free-tier credits.
+
+The budget allows roughly 78 ACU-hours at these non-compute assumptions.
+Auto-pause requires a supported engine and configuration, and public page
+reads can keep the writer awake. AWS reports typical resume around 15 seconds
+and longer after deep pause. Measure public SSR and Admin cold requests,
+usage, backup runner access and its real cost before committing to this
+architecture. Use cautious retries only when transaction outcome is known.
+If the cost ceiling or latency target fails, keep the existing deployment
+while the owner evaluates the Frankfurt reuse candidate or revises the budget.
+[Aurora pricing](https://aws.amazon.com/rds/aurora/pricing/),
+[Aurora auto-pause](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-serverless-v2-auto-pause.html),
+[Secrets Manager pricing](https://aws.amazon.com/secrets-manager/pricing/),
+[S3 pricing](https://aws.amazon.com/s3/pricing/)
