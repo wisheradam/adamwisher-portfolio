@@ -21,11 +21,12 @@ function indexManifest(entries, validEntry) {
   return index;
 }
 
+const hasVersion = entry => typeof entry.versionId === 'string' && entry.versionId.trim() !== '' && entry.versionId !== 'null';
+
 export function verifyMediaInventory(source, target) {
-  const expected = indexManifest(source, entry => typeof entry.active === 'boolean');
+  const expected = indexManifest(source, entry => typeof entry.active === 'boolean' && (entry.versionId === undefined || hasVersion(entry)));
   const observed = indexManifest(target, entry =>
-    typeof entry.versionId === 'string' && entry.versionId.trim().length > 0 &&
-    entry.versionId !== 'null' && entry.encryption === 'AES256' && typeof entry.latest === 'boolean'
+    hasVersion(entry) && entry.encryption === 'AES256' && typeof entry.latest === 'boolean'
   );
   const result = {
     expected: expected.size,
@@ -33,6 +34,7 @@ export function verifyMediaInventory(source, target) {
     missing: 0,
     unexpected: 0,
     contentMismatch: 0,
+    versionMismatch: 0,
     activeNotLatest: 0,
     activeOverDeliveryLimit: 0,
   };
@@ -44,14 +46,15 @@ export function verifyMediaInventory(source, target) {
       continue;
     }
     if (entry.bytes !== remote.bytes || entry.sha256 !== remote.sha256) result.contentMismatch++;
+    if (entry.versionId !== undefined && entry.versionId !== remote.versionId) result.versionMismatch++;
     if (entry.active && !remote.latest) result.activeNotLatest++;
   }
   for (const key of observed.keys()) {
     if (!expected.has(key)) result.unexpected++;
   }
-  const { missing, unexpected, contentMismatch, activeNotLatest, activeOverDeliveryLimit } = result;
+  const { missing, unexpected, contentMismatch, versionMismatch, activeNotLatest, activeOverDeliveryLimit } = result;
   return { ...result, match: !(
-    missing || unexpected || contentMismatch || activeNotLatest || activeOverDeliveryLimit
+    missing || unexpected || contentMismatch || versionMismatch || activeNotLatest || activeOverDeliveryLimit
   ) };
 }
 

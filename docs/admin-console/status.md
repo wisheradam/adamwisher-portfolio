@@ -19,18 +19,18 @@ These checks leave authenticated production acceptance open.
 
 ## Candidate evidence
 
-See the [November 29 candidate review](../neon-postgresql.md#candidate-review--november-29-2026)
-for the latest read-only observations, acceptance gaps, and fresh approval
-sequence. Historical observations above retain their original scope.
+Draft #24 consolidates PostgreSQL and S3. Use the
+[release runbook](../standalone-postgresql.md#minimal-release-and-rollback)
+and its exact-head CI for current review. The November observations above
+describe historical stages. The December 14–15 AWS rehearsal was cancelled.
 
 ## Initiative dependencies
 
 [ROADMAP.md](../../ROADMAP.md#dependencies-and-earliest-safe-sequence) is the
 canonical sequencing record for RD-02 through RD-06. For technical release
 evidence, use [recovery gates](recovery.md#gates-before-a-live-rehearsal),
-[publication checks](publication.md), and [testing](testing.md). S3 draft #16
-is stacked on the Neon branch and diverges from its current head. Reconcile the
-selected revisions and rerun integration checks before any future S3 release.
+[publication checks](publication.md), and [testing](testing.md). Drafts #14 and #16 retain historical review evidence. Draft #24 is the
+consolidated release candidate.
 
 ## Known gaps
 

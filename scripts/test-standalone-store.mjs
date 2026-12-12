@@ -35,7 +35,7 @@ for (const failure of [null, 'BEGIN', 'WRITE', 'ROLLBACK', 'COMMIT']) {
         statements.push(sql);
         if (sql === failure || (failure === 'ROLLBACK' && sql === 'WRITE')) throw Error(sql);
         if (sql === 'WRITE') assert.deepEqual(values, [27]);
-        return { rows: [{id: 27}] };
+        return { command: sql, rows: [{id: 27}] };
       },
       release(discard) { released = discard; },
     };
@@ -50,3 +50,27 @@ for (const failure of [null, 'BEGIN', 'WRITE', 'ROLLBACK', 'COMMIT']) {
     assert.equal(released, ['BEGIN','ROLLBACK','COMMIT'].includes(failure));
   });
 }
+
+test('a COMMIT answered with ROLLBACK fails closed and discards the client', async () => {
+  const statements = [];
+  const client = {
+    async query(sql) {
+      statements.push(sql);
+      return { command: sql === 'COMMIT' ? 'ROLLBACK' : sql, rows: [] };
+    },
+    release(discard) { assert.equal(discard, true); },
+  };
+  const store = createPostgresStore({env: {ADMIN_DATABASE_URL: runtimeUrl},
+    makePool: () => ({connect: async () => client})});
+  await assert.rejects(store.transaction(q => q('SELECT 1')), /did not commit/);
+  assert.deepEqual(statements, ['BEGIN', 'SELECT 1', 'COMMIT']);
+});
+
+test('production rejects a missing driver and URLs with empty identity or port zero', async () => {
+  const {databaseMode} = await import('../lib/admin/postgres-store.mjs');
+  assert.throws(() => databaseMode({NODE_ENV:'production'}), /explicitly/);
+  for (const url of [runtimeUrl.replace('fixture:', '%20:'),runtimeUrl.replace('/runtime', ':0/runtime')]) {
+    const store = createPostgresStore({env:{ADMIN_DATABASE_URL:url},makePool:() => assert.fail('Opened a pool')});
+    await assert.rejects(store.query('SELECT 1'), /sslmode=verify-full/);
+  }
+});

@@ -56,4 +56,18 @@ assert.equal(verifyMediaInventory([current], [{ ...version, latest: false }]).ac
 assert.equal(verifyMediaInventory([{ ...current, bytes: 4 * 1024 * 1024 + 1 }], [version]).activeOverDeliveryLimit, 1);
 assert.throws(() => verifyMediaInventory([current, current], [version]));
 assert.throws(() => verifyMediaInventory([current], [{ ...version, versionId: 'null' }]));
-console.log('Offline media inventory: 8 assertions passed.');
+const pinned = {...current, versionId: 'fixture-v1'};
+assert.equal(verifyMediaInventory([pinned], [version]).match, true);
+assert.equal(verifyMediaInventory([pinned], [{...version, versionId:'fixture-v2'}]).versionMismatch, 1);
+assert.equal(verifyMediaInventory([pinned], [{...version, versionId:'fixture-v2'}]).match, false);
+assert.throws(() => verifyMediaInventory([{...pinned, versionId:'null'}], [version]));
+console.log('Offline media inventory: 12 assertions passed.');
+assert.throws(() => createMediaStorage({env:{NODE_ENV:'production'}}).check(), /explicitly/);
+assert.throws(() => createMediaStorage({env:{NODE_ENV:'production', ADMIN_DATABASE_DRIVER:'postgres'}}).check(), /Durable/);
+assert.throws(() => createMediaStorage({env:{ADMIN_DATABASE_DRIVER:'invalid', ADMIN_MEDIA_DRIVER:'s3'}}).check(), /Unknown admin/);
+for (const invalid of [{ADMIN_MEDIA_S3_BUCKET:' '},{ADMIN_MEDIA_S3_REGION:' '},{ADMIN_MEDIA_S3_PREFIX:'media/../private'}]) {
+  assert.throws(() => createMediaStorage({env:{
+    ADMIN_MEDIA_DRIVER:'s3', ADMIN_MEDIA_S3_BUCKET:'review-bucket', ADMIN_MEDIA_S3_REGION:'eu-north-1', ...invalid,
+  }}).check(), /incomplete/);
+}
+console.log('Fail-closed media configuration: 6 assertions passed.');

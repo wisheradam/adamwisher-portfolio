@@ -37,14 +37,32 @@ export ADMIN_DATABASE_DRIVER=postgres
 export ADMIN_DATABASE_CA_PEM="$(cat "$cluster/server.crt")"
 export ADMIN_DATABASE_DIRECT_URL="postgresql://reviewer:$password@127.0.0.1:$PGPORT/synthetic_source?sslmode=verify-full"
 export ADMIN_DATABASE_URL="$ADMIN_DATABASE_DIRECT_URL" TEST_POSTGRES_URL="$ADMIN_DATABASE_DIRECT_URL"
+# Represent the pre-005 deployment with its original checksum-less ledger.
+for migration in lib/admin/migrations/00[1-4]_*.sql; do
+  sql -U reviewer -d synthetic_source -f "$migration"
+  file=${migration##*/}
+  sql -U reviewer -d synthetic_source -v version="${file%.sql}" <<'SQL'
+INSERT INTO admin_schema_migrations(version) VALUES (:'version');
+SQL
+done
+sql -U reviewer -d synthetic_source <<'SQL'
+INSERT INTO admin_users(id,email,password_hash,role,created_at,updated_at)
+VALUES ('legacy-owner','legacy@example.test','synthetic-disabled','SUPER_ADMIN','now','now');
+INSERT INTO media_assets(id,storage_key,original_filename,display_name,mime_type,file_size,created_at,updated_at,uploaded_by)
+VALUES ('legacy-logo','12345678-abcd-abcd-abcd-123456789abc.png','legacy.png','Legacy logo','image/png',4,'now','now','legacy-owner');
+INSERT INTO experience(id,company,title,status,visibility,created_at,updated_at,updated_by,company_logo_media_id)
+VALUES ('fixture','Synthetic','Public v1','PUBLISHED','PUBLIC','now','now','legacy-owner','legacy-logo');
+SQL
 node scripts/admin-migrate.mjs | tee "$review/migrate"
 node scripts/admin-migrate.mjs | tee "$review/replay"
 node --input-type=module - "$review/migrate" "$review/replay" <<'JS'
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const results = process.argv.slice(2).map(file => JSON.parse(readFileSync(file,'utf8').split(': ')[1]));
-assert.equal(results[0].applied.length, 5);
-assert.deepEqual(results[1].skipped, results[0].applied);
+assert.deepEqual(results[0].applied, ['005_publication_snapshots']);
+assert.equal(results[0].skipped.length, 4);
+assert.deepEqual(results[1].skipped, [...results[0].skipped, ...results[0].applied]);
+console.log('Legacy PostgreSQL upgrade: four pre-checksum ledger entries preserved, migration 005 applied and all five skipped on replay.');
 JS
 node scripts/test-postgres-integration.mjs
 node scripts/test-publication-runtime.mjs
@@ -53,19 +71,20 @@ runtime_password=$(openssl rand -hex 24)
 export ADMIN_TEST_EMAIL=synthetic@example.test ADMIN_BOOTSTRAP_EMAIL=synthetic@example.test
 export ADMIN_TEST_PASSWORD="$(openssl rand -hex 24)" ADMIN_SESSION_SECRET="$(openssl rand -hex 32)"
 export ADMIN_PASSWORD_HASH="$(node -e "const c=require('crypto'),s=c.randomBytes(16).toString('hex');process.stdout.write('scrypt:'+s+':'+c.scryptSync(process.env.ADMIN_TEST_PASSWORD,s,64).toString('hex'))")"
-node scripts/admin-bootstrap.mjs
 sql -d synthetic_source <<'SQL'
+\getenv bootstrap_hash ADMIN_PASSWORD_HASH
+UPDATE admin_users SET email='synthetic@example.test', role='SUPER_ADMIN', password_hash=:'bootstrap_hash'
+WHERE id='legacy-owner';
 CREATE SEQUENCE public.recovery_probe START 37;
 SELECT nextval('public.recovery_probe');
-INSERT INTO experience(id,company,title,status,visibility,created_at,updated_at,updated_by)
-VALUES ('fixture','Synthetic','Draft v2','DRAFT','PUBLIC','now','now','fixture');
-INSERT INTO publication_snapshots(entity_type,entity_id,payload,revision,published_at,published_by)
-VALUES ('experience','fixture','{"title":"Public v1"}',1,'now','fixture');
+UPDATE experience SET title='Draft v2',status='DRAFT' WHERE id='fixture';
 INSERT INTO audit_events(id,actor_id,action,entity_type,entity_id,created_at)
 SELECT 'audit',id,'PUBLISHED','experience','fixture','now' FROM admin_users;
 INSERT INTO admin_sessions(token_hash,user_id,session_version,expires_at,created_at)
 SELECT 'synthetic-session',id,1,'2030-01-01','2026-01-01' FROM admin_users;
 SQL
+node scripts/admin-bootstrap.mjs
+[[ $(sql -d synthetic_source -c 'SELECT count(*) FROM admin_users') = 1 ]]
 # Source is quiescent throughout. Encrypt directly to the archive, keep the
 # private identity separate and authenticate the whole archive before restore.
 mkdir "$review/custodian" "$review/archive"
@@ -109,6 +128,22 @@ cmp "$review/source" "$review/restored"
 [[ $(sql -d synthetic_restore -c "SELECT count(*) FROM admin_sessions JOIN admin_users ON user_id=id") = 1 ]]
 [[ $(sql -d synthetic_restore -c "SELECT nextval('public.recovery_probe')") = 38 ]]
 [[ $(sql -d synthetic_restore -c "SELECT title||'/'||(payload::json->>'title') FROM experience JOIN publication_snapshots ON entity_id=id") = 'Draft v2/Public v1' ]]
+[[ $(sql -d synthetic_restore -c "SELECT count(*) FROM admin_schema_migrations WHERE length(checksum)=64") = 5 ]]
+[[ $(sql -d synthetic_restore -c "SELECT storage_key FROM publication_snapshots JOIN media_assets ON media_assets.id=payload::json->>'company_logo_media_id'") = '12345678-abcd-abcd-abcd-123456789abc.png' ]]
+node --input-type=module <<'JS'
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {verifyMediaInventory} from './scripts/verify-media-inventory.mjs';
+const key = '12345678-abcd-abcd-abcd-123456789abc.png';
+const sha256 = createHash('sha256').update('logo').digest('hex');
+const checkpoint = {key, bytes:4, sha256, active:true, versionId:'preserved-v1'};
+const restored = {key, bytes:4, sha256, versionId:'preserved-v1', latest:true, encryption:'AES256'};
+assert.equal(verifyMediaInventory([checkpoint], [restored]).match, true);
+assert.equal(verifyMediaInventory([checkpoint], [{...restored,versionId:'after-cutover'}]).match, false);
+assert.equal(verifyMediaInventory([checkpoint], [{...restored,latest:false}]).match, false);
+console.log('Restored publication media reference and rollback inventory matched; changed or noncurrent versions rejected (offline fixture).');
+JS
+
 sql <<<"CREATE ROLE app_reader_writer LOGIN PASSWORD '$runtime_password'"
 sql -d synthetic_restore <<'SQL'
 GRANT USAGE ON SCHEMA public TO app_reader_writer;
@@ -130,6 +165,11 @@ assert.equal((await db.query('SELECT ssl FROM pg_stat_ssl WHERE pid=pg_backend_p
 await assert.rejects(db.query('SELECT * FROM admin_schema_migrations'), {code:'42501'});
 await assert.rejects(db.query('CREATE TABLE public.denied(id int)'), {code:'42501'});
 await assert.rejects(db.query("DELETE FROM audit_events WHERE id='audit'"), {code:'42501'});
+await assert.rejects(db.transaction(async q => {
+  await q("UPDATE experience SET title='Must roll back' WHERE id='fixture'");
+  await assert.rejects(q('SELECT 1 / 0'), {code:'22012'});
+}), /did not commit/);
+assert.equal((await db.query("SELECT title FROM experience WHERE id='fixture'"))[0].title, 'Draft v2');
 JS
 npm run test:e2e -- tests/e2e/publishing.spec.ts -g 'apps: UI publication lifecycle'
 echo 'Restored schema, rows, audit, sequence, FK relationship, snapshots, restart, TLS, privileges and Admin publication checked.'

@@ -139,9 +139,9 @@ age -d -i "$RECOVERY_IDENTITY_FILE" "$PINNED_ARCHIVE" |
 |---|---|---|
 | Runtime and manifests | Root install removes `@neondatabase/serverless`, `ws` and `@types/ws`. The runtime driver uses TCP and TLS and rejects the retired driver name. | PR #14 preserves the original driver and version-pinned dependencies for rollback. |
 | Configuration and commands | Runtime, migration, bootstrap and integration acceptance use standard URLs. Aurora keeps its Data API path. | Existing environment bindings and provider schedules must be inventoried during approved migration. |
-| Tests and CI | Native PostgreSQL acceptance and age replace the vendor recovery test gates. Portable PGlite checks remain. | `scripts/neon-*`, `scripts/test-neon-*`, `scripts/test-ec2-*`, recovery guard and template validation scripts document historical tooling and can be run from pinned PR #14 when necessary. |
-| Recovery infrastructure and docs | Independent restore needs PostgreSQL tools, encrypted storage and a separately held identity. No control-plane or WebSocket dependency. | `infra/recovery/`, `docs/neon-*`, and the old recovery handbook retain approval records and escrow/teardown provenance. Retired instructions belong to PR #14's exact revision. |
-| Parallel work | Starts at PR #16 so private media and the PR #14 ledger are integrated. | PR #23 overlaps in both npm manifests. Reconcile lockfile changes against its exact head or landed commit, then run a fresh audit and all release gates. |
+| Tests and CI | Native PostgreSQL acceptance and age replace the vendor recovery test gates. Portable PGlite checks remain. | The [pinned PR #14 tree](https://github.com/wisheradam/adamwisher-portfolio/tree/7864d3437635f21f8e5123bd707c1469c4e50c) retains the historical scripts, tests and infrastructure. |
+| Recovery infrastructure and docs | Independent restore needs PostgreSQL tools, encrypted storage and a separately held identity. No control-plane or WebSocket dependency. | Historical source scope, approvals and recovery instructions are retained in the pinned PR #14 tree and the recovery handbook. |
+| Parallel work | Starts at PR #16 so private media and the PR #14 ledger are integrated. | Released PR #23 and PR #25 dependency changes are incorporated. Verify both audit scopes on the final candidate. |
 
 Once migration, independent real-source restore, hosted acceptance,
 reconciliation and rollback have owner sign-off, inventory all consumers,
@@ -246,3 +246,61 @@ while the owner evaluates the Frankfurt reuse candidate or revises the budget.
 [Aurora auto-pause](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-serverless-v2-auto-pause.html),
 [Secrets Manager pricing](https://aws.amazon.com/secrets-manager/pricing/),
 [S3 pricing](https://aws.amazon.com/s3/pricing/)
+
+## Minimal release and rollback
+
+December 14–15 AWS rehearsal authorization was revoked. Its resources, scripts
+and approvals are historical evidence. The following gates apply to a future
+separately authorized release.
+
+1. Keep the production baseline active. Record the candidate SHA and both
+   audit scopes, exact merge-ref CI, DB migration checksum inventory and a
+   sanitized list of actual runtime and release requirements. Preserve static
+   content with `PUBLIC_CONTENT_SOURCE=static`, no knowledge fingerprint and
+   `PUBLIC_REDIRECTS_ENABLED=0`. Changing the app release alone does not
+   approve data activation.
+2. Use the current Stockholm Amplify runtime with a private Aurora PostgreSQL
+   writer via the optional Data API if the owner approves measured cost and
+   latency. The portable migration and recovery path stays on direct TLS
+   PostgreSQL. The existing app's documented network model requires an
+   approved runtime change for private TCP access. A fallback is a single
+   VPC-capable or co-hosted Next.js runtime with standard PostgreSQL, using a
+   suitable vetted existing non-production host only if capacity, isolation
+   and short-lived AWS credentials are established. Avoid permanent extra
+   rehearsal infrastructure. See the hosting analysis above for cost bounds.
+3. Prove the selected hosted path using the smallest isolated synthetic
+   smoke and restore check. Verify server environment loading, private DB or
+   Data API connectivity, runtime/migration privilege separation, S3 role and
+   prefix denies, upload and version retrieval, Admin identity and RBAC,
+   publication and unpublish, and a cold request. Time native recovery
+   independently. If Data API is selected, measure resume and failure behavior,
+   verify query result sizes and transaction/audit handling, and bound spend.
+   The $15 recurring target is conditional, and hosted tests must establish
+   whether the selected path meets it.
+4. Before any approved production migration, review source and target
+   identities, data formats, schema/ledger, publication and media linkage.
+   Freeze writes, retain the current release/configuration and a source
+   snapshot, and record checksums, media key/version/byte count/SHA-256 and
+   active references in the same quiescent checkpoint. Verify custody and
+   restore of the encrypted dump before migration. Apply the tracked
+   migrations once with an isolated direct operator role, compare counts
+   and digests, and re-read approved snapshots before enabling public cutover.
+   Use S3 versioning and verify the bucket and role separately from application
+   deploy.
+5. Stop on a missing or replaced media object, migration drift, broken access
+   isolation, or unexplained source or audit difference. Roll back application
+   output to the known-good deployment and static flags. Keep writes frozen
+   while reconciling every post-checkpoint database and media write. Restore
+   into a fresh database and expose it only after verification. For
+   same-bucket rollback, include the expected `versionId` on every source
+   inventory row and require `verify-media-inventory.mjs` to match it.
+   Active object versions must be current for normal unversioned delivery.
+   If restoration creates a new version, retain the original version and
+   record an explicit old-to-new mapping, then reconcile against the
+   reviewed new version and byte digest. Never delete later versions to
+   force a match. Reopen writes after checks of authentication, publication,
+   audit and readable media pass.
+6. Take separate owner decisions for production configuration, migration,
+   merge, deployment and cutover. Verify main auto-build before a merge.
+   Retain PRs #14 and #16 and existing Neon data throughout acceptance and the
+   observation period. A later, approved retirement is a separate change.

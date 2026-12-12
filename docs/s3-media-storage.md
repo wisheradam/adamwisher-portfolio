@@ -161,7 +161,7 @@ record.
 
 ## Production cutover and rollback gates
 
-Use the [isolated recovery source and restore requirements](neon-synthetic-source.md)
+Use the [isolated recovery source and restore requirements](standalone-postgresql.md#recovery-and-migration)
 for PR #14. Archived branches are excluded from the rehearsal.
 
 Before scheduling production work, inventory the authorized Amplify environments

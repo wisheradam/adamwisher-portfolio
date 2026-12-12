@@ -5,9 +5,8 @@
 The [Admin Store](../../lib/admin/db.ts) exposes parameterized reads and
 transactions. PGlite executes against an embedded database on the
 configured path. The Aurora adapter uses the Data API and reuses the
-transaction ID for the unit of work. Draft #14 adds a Neon WebSocket adapter
-that holds a single connection through each interactive transaction and
-bounds connection cleanup. Treat a network error around a write as ambiguous
+transaction ID for the unit of work. Standard PostgreSQL uses verified TLS and retains one pooled connection
+through each interactive transaction. Treat a network error around a write as ambiguous
 until the intended data and audit state have been checked.
 
 ## Schema and integrity
@@ -54,7 +53,7 @@ fails. See [publication and rollback](publication.md) for stale-edit behavior.
 ## Migration contracts
 
 On the deployed pre-Neon baseline, the explicit command runs each ordered file transactionally and
-records the version. Reruns replay the reviewed idempotent SQL. Draft #14’s candidate
+records the version. Reruns replay the reviewed idempotent SQL. Draft #24
 adds checksum validation, a transaction-scoped ledger lock and skips an
 applied version. A legacy row with a missing checksum is pinned to the
 reviewed file without replay. Do not modify historical files, run competing
@@ -62,21 +61,12 @@ migrators or apply a migration during a build. Before any authorized
 migration, verify the explicit environment, eligible restore point, tested
 version, change compatibility and after-state ledger.
 
-## Neon isolation and capacity
+## Runtime isolation
 
-The November 22 preflight recorded the Free plan. The November 29 read-only project lookup confirmed PostgreSQL 18 in Frankfurt.
-It contains a default production branch, a separate integration-review branch
-and a reviewed isolated restore branch. Verify branch, compute, database and
-role together. A branch created from parent data can contain historical
-records. Use the dedicated reviewed synthetic source and exact destination
-for recovery. Verify free-plan branch and compute limits, storage, transfer
-and restore-history budget in the provider dashboard before scheduling
-work. Those limits and current usage can change. [Neon plans](https://neon.com/docs/introduction/plans)
+Use a pool-scoped runtime role and a separate direct migration and recovery
+identity. Verify hostname and certificate with `sslmode=verify-full`. Confirm
+source provenance, privileges and destination scope before transferring data.
+See the [standalone PostgreSQL runbook](../standalone-postgresql.md).
 
-Use the pooled application configuration where applicable. Use direct TLS
-connections for migrations and backup/restore; the reviewed recovery path
-also verifies the endpoint name and address binding. Keep roles separate for
-runtime, migration and recovery. Bind connection and database scope, use
-least privileges and time-bounded credentials, and keep secret values in the
-trusted runtime. The [Neon PR #14 design](https://github.com/wisheradam/adamwisher-portfolio/blob/28e7eefb3d5c3786da395a0a2570b8c7853a9339/docs/neon-postgresql.md)
-records the adapter and remaining cutover questions. [Neon direct and pooled connections](https://neon.com/docs/connect/connection-pooling)
+The [pinned PR #14 history](https://github.com/wisheradam/adamwisher-portfolio/tree/7864d3437635f21f8e5123bdcd707c1469c4e50c)
+retains the earlier Neon decisions, metadata and recovery-tool evidence.
