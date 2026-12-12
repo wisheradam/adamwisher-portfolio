@@ -91,6 +91,7 @@ for (const width of [1440, 390, 320]) {
     await expect(page.locator("html")).toHaveClass("dark");
     await page.reload();
     await expect(page.locator("html")).toHaveClass("dark");
+    await expect(page).toHaveTitle(/Adam Wisher/);
     const a11y = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
       .analyze();
