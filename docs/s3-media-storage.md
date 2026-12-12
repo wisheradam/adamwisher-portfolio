@@ -2,11 +2,10 @@
 
 ## Scope and current status
 
-Application implementation only; no bucket, IAM policy, account, production variable,
-feature flag, migration or deployment was changed. Based on Neon Draft #14 at
-`e2d8616899dc4f5afd6c70766d0c1a1afe4dc160`; its unresolved live WebSocket driver gate
-remains. Work recovery stays independently releasable in Draft #15. Neither requires
-S3. Current main is `4bbbef5462c637cfbb460ad710c4c8f086fd119a`.
+Draft #24 incorporates private S3 delivery from Draft #16. Deployed storage,
+runtime IAM, migration and production cutover require separate approval.
+The original media implementation and evidence remain in
+[pinned PR #16](https://github.com/wisheradam/adamwisher-portfolio/tree/5018731b91d6a262105ebef168b93015c5e9c5c0).
 
 Read-only inspection confirmed Stockholm Amplify `d1kl8c118pp04s`, WEB_COMPUTE,
 main Auto Build enabled and compute role
@@ -22,8 +21,7 @@ unrelated deployment/family-project buckets are not reused without ownership rev
 `ADMIN_MEDIA_S3_PREFIX=media`. No S3 access keys in application config: use the existing
 SSR compute role's default credential chain after explicit IAM approval. Clients initialize
 lazily; builds perform no S3 operations. Local PGlite review storage remains supported;
-remote Neon/Aurora without explicit S3 configuration remains unavailable rather than
-writing transient local files.
+PostgreSQL and Aurora require explicit S3 configuration for media writes.
 
 AWS documents a 5.72 MB WEB_COMPUTE response ceiling:
 https://docs.aws.amazon.com/amplify/latest/userguide/troubleshooting-SSR.html
@@ -181,12 +179,14 @@ the selected `versionId`, its `encryption` value and whether that version is
 `latest`. Use the UUID filename without the bucket prefix. Hash the retrieved
 version's bytes independently of the source checksum. Keep the full version
 and delete-marker inventory separately. The comparison outputs counts only
-and exits 1 for mismatches or 2 for invalid input. A match also requires active
+and exits 1 for mismatches or 2 for invalid input. For same-bucket rollback,
+include the expected `versionId` in the source entries to require an exact match.
+A match also requires active
 objects to fit the S3 delivery limit. Reconcile larger legacy local objects
 before switching the media driver. Verify source coverage and provider
 configuration independently of the offline comparison.
 
-A release requires live Neon runtime and recovery evidence, isolated S3 acceptance,
+A release requires hosted validation of the selected database driver, native recovery evidence, isolated S3 acceptance,
 verified provider budgets and permissions, and separate migration, cutover, merge
 and deployment approvals. Before any merge, confirm Amplify's current trigger
 settings and identify the last successful deployment and compatible rollback

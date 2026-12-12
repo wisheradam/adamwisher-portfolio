@@ -157,9 +157,8 @@ project deletion. Verify absence of consumers and residual charges afterward.
 
 ### Integration checkpoint
 
-The consolidated candidate incorporates the deployed main revision
-`34c7687ff86dc35e64838c0baa54f7b8ddedca97` into Draft PR #24 by a
-fast-forward publication of a merge commit. Main's complete locked dependency
+Draft PR #24 targets main and incorporates PR #23 and #25 at the deployed
+baseline `786e0c57189653f46820810fca824e797e951689`. Main's complete locked dependency
 graph takes precedence. The candidate adds only the PostgreSQL and S3
 dependency graphs, retaining Next.js 15.5.29, sharp 0.35.5 and source-map-js
 1.2.2 exactly. The runtime, recovery harness, and private media configuration
@@ -168,7 +167,7 @@ features without an intermediate Neon deployment.
 
 | PR | Review and retirement plan |
 |---|---|
-| #24 | Keep the current draft against the S3 branch until the owner approves retargeting to main. After retargeting, review the full main-relative diff, verify the new merge-ref CI, and obtain separate merge and deployment approvals. |
+| #24 | Keep the draft against main. Verify exact-head merge-ref CI and obtain separate merge and deployment approvals. |
 | #16 | Preserve the draft, branch and private S3 review evidence. Use its pinned revision as the provenance of the media implementation already in #24. |
 | #14 | Preserve the draft, branch and Neon recovery evidence. Use its pinned revision for historical review and any separately authorized recovery. |
 
@@ -176,7 +175,7 @@ Once #24 is accepted and the owner verifies the hosted cutover, media
 reconciliation and rollback, record the supersession explicitly before
 requesting approval to retire #14 and #16. Archive review evidence and keep
 pinned revisions available. PR retirement and cloud resource retirement are
-separate decisions. Stockholm Amplify reported a successful deploy of main
+separate decisions. Historical Stockholm Amplify inspection reported a successful deploy of main
 at the revision above, with main auto-build enabled, auto-branch creation
 disabled, PR previews disabled, and zero listed webhooks. A future merge to
 main can trigger production deployment.
