@@ -20,8 +20,8 @@ Scope is Draft PR #24 at `a62eec96671cc20a6ceb7a070b095a6c4db86d2c` plus this st
 | Users | Implemented | Super Admin creates users, changes roles and active state; session revocation follows privilege changes and the last active Super Admin is protected. Invitation and forced password setup have no approved workflow. | Admin security integration and Admin Playwright |
 | Audit Log | Implemented | Super Admin reads recent events; editors and readers are denied. Existing write paths record content and publication mutations. The audit stream is not a revision repository. | Admin security integration and publication runtime |
 | Messages | Missing | Reserved navigation and no approved inbox workflow. Public Contact is separate. | Admin route and module registry inspection |
-| Prior revision restoration | Missing | The working row and current approved snapshot support publication isolation. Prior snapshots and their media versions do not have a first-class restore workflow. | Snapshot schema and publication writer |
-| Admin MFA | Missing | Admin uses password authentication, bounded login and hashed sessions. AWS operator MFA is separate. | Login route, Admin auth and security integration |
+| Prior revision restoration | Implemented for six snapshot-backed modules | Browse retained publication timestamps, restore as Draft with a concurrency check, and keep the approved public snapshot unchanged. Historical references prevent Media Library deletion or replacement. | Publishing Playwright; migration and media suites |
+| Admin MFA | Implemented with staged role enforcement | Admin TOTP enrollment, recovery with a saved code and password, session revocation on enrollment or recovery, replay prevention, and audited MFA events. Role policy is runtime configuration. AWS operator MFA is separate. | MFA Playwright and Admin security integration |
 
 ## Publication and access
 
@@ -31,6 +31,33 @@ Dedicated preview pages cover Projects and Apps. The other snapshot managers exp
 
 ## Owner decisions
 
-- Decide whether to add versioned restoration, including retention, who can restore, and whether a restored revision must be reviewed before publication.
-- Decide whether to add Admin MFA, including enrollment, recovery and enforcement roles.
+- Choose production MFA rollout roles and approve secret custody and recovery procedures.
+- Decide whether to add historical content comparison, draft versioning, or a retention and pruning policy for published history.
 - Decide whether to add a Knowledge editor, render private previews for the other snapshot modules, or build a Messages inbox. These require scope and acceptance criteria. Project snapshot parity and editing source-controlled case studies also change the current editorial contract.
+
+## MFA and revision operations
+
+Deploy migrations 007 and 008 before the application. Set a random 32-byte hexadecimal
+`ADMIN_MFA_KEY` through the runtime secret channel and retain it separately from the
+encrypted database backup. Never commit it or log an enrollment URI, seed or code.
+Existing password sign-in remains available for unenrolled roles while
+`ADMIN_MFA_REQUIRED_ROLES` is empty. Users can select authenticator setup at sign-in.
+Verify enrollment and recovery for the intended users before setting a comma-separated
+list of required roles such as `SUPER_ADMIN,EDITOR`. Required users and already enrolled
+users cannot use password-only sessions. First enrollment relies on the password, so
+do the staged enrollment with verified users before broadening access.
+
+Store recovery codes offline. Signing in with a recovery code and the password
+requires verification of a replacement authenticator. Completion invalidates every old
+code and session. If the authenticator and all codes are unavailable, use an already
+enrolled Super Admin for account deactivation and a separately verified replacement
+account. Complete loss of administrative access or of the MFA key requires a separately
+approved incident recovery procedure. There is no application MFA bypass.
+
+Revision history retains the publication present at upgrade and subsequent explicit
+publications. It does not reconstruct overwritten history or save intervening drafts.
+Editors and Super Admins can restore a retained publication to the active working row
+as Draft. This can replace a working draft. Publication requires a separate Super Admin
+action. Soft deletion retains history, while the editor requires an active record to
+restore it. Media remains subject to current public eligibility. Do not prune assets or
+object versions referenced by history when reconciling backups and storage.

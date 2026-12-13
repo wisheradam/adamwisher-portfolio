@@ -1,4 +1,5 @@
 import "server-only";
+import { randomUUID } from "node:crypto";
 import { store, type Query, type Row } from "./db";
 
 export const publicationTables = ['experience','education_records','certifications','products','releases','timeline_events'] as const;
@@ -21,8 +22,15 @@ export async function syncPublication(query:Query,table:string,row:Row,requested
   await query('DELETE FROM publication_snapshots WHERE entity_type=$1 AND entity_id=$2',[table,row.id]);return prior?'UNPUBLISHED':'UNPUBLISH_UNCHANGED';
  }
  if(requested!=='PUBLISHED')return 'DRAFT_SAVED';
+ const ids = [row.company_logo_media_id,row.media_id,row.certificate_media_id].filter((id): id is string => typeof id === "string");
+ for (const id of ids.sort()) {
+  if (!(await query("SELECT id FROM media_assets WHERE id=$1 AND deleted_at IS NULL FOR UPDATE",[id])).length) {
+   throw new Error("Invalid publication media: choose an available Media Library file");
+  }
+ }
  const now=new Date().toISOString();
  await query('INSERT INTO publication_snapshots(entity_type,entity_id,payload,published_at,published_by) VALUES($1,$2,$3,$4,$5) ON CONFLICT(entity_type,entity_id) DO UPDATE SET payload=excluded.payload,published_at=excluded.published_at,published_by=excluded.published_by,revision=publication_snapshots.revision+1',[table,row.id,JSON.stringify(row),now,actor]);
+ await query('INSERT INTO publication_history(id,entity_type,entity_id,payload,published_at,published_by) VALUES($1,$2,$3,$4,$5,$6)',[randomUUID(),table,row.id,JSON.stringify(row),now,actor]);
  const history=(await query("SELECT id FROM audit_events WHERE entity_type=$1 AND entity_id=$2 AND action IN ('PUBLISHED','PUBLICATION_UPDATED','REPUBLISHED','UNPUBLISHED') LIMIT 1",[table,row.id])).length;
  return prior?'PUBLICATION_UPDATED':history?'REPUBLISHED':'PUBLISHED';
 }

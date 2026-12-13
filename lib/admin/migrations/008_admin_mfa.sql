@@ -1,0 +1,7 @@
+ALTER TABLE admin_sessions ADD COLUMN IF NOT EXISTS mfa_verified BOOLEAN NOT NULL DEFAULT FALSE;
+CREATE TABLE IF NOT EXISTS admin_mfa (
+  user_id TEXT PRIMARY KEY REFERENCES admin_users(id) ON DELETE RESTRICT,
+  secret TEXT NOT NULL,
+  last_counter BIGINT NOT NULL,
+  recovery_hashes TEXT NOT NULL
+);

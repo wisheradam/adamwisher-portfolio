@@ -3,7 +3,7 @@ import { readFileSync,readdirSync } from 'node:fs';
 import { strict as assert } from 'node:assert';
 const db=new PGlite();const dir='lib/admin/migrations/';
 try{
- for(const file of readdirSync(dir).sort().filter(f=>f.endsWith('.sql')&&!f.startsWith('005_')))await db.exec(readFileSync(dir+file,'utf8'));
+ for(const file of readdirSync(dir).sort().filter(f=>f.endsWith('.sql')&&(f < '005_' || f.startsWith('006_'))))await db.exec(readFileSync(dir+file,'utf8'));
  const now=new Date().toISOString();
  await db.query("INSERT INTO certifications(id,title,issuer,credential_type,status,visibility,sort_order,created_at,updated_at,updated_by) VALUES('legacy','Legacy approved title','Synthetic QA','Course','PUBLISHED','PUBLIC',3,$1,$1,'actor')",[now]);
  const sql=readFileSync(dir+'005_publication_snapshots.sql','utf8');await db.exec(sql);

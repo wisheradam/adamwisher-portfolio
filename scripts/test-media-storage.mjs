@@ -36,6 +36,9 @@ try{
  eq((await getPublicMediaFile(asset.id)).row.id,asset.id);
  await query("UPDATE experience SET status='DRAFT',title='unpublished' WHERE id='e'");eq((await getPublicMediaFile(asset.id)).row.id,asset.id);
  row=(await query("UPDATE experience SET status='ARCHIVED' WHERE id='e' RETURNING *"))[0];await store.transaction(q=>syncPublication(q,'experience',row,'ARCHIVED','fixture'));await assert.rejects(getPublicMediaFile(asset.id),/Not found/);n++;
+ await query("UPDATE experience SET company_logo_media_id=NULL WHERE id='e'");
+ await assert.rejects(deleteMedia(asset.id,'fixture'),e=>e.status===409&&/Publication history/.test(e.message));n++;
+ await assert.rejects(saveMedia(file,'fixture',asset.id),e=>e.status===409);n++;
  const {write}=load('records');
  const app=await write('products',{slug:'attachment-audit',title:'Attachment audit',type:'WEB_APP',status:'DRAFT',visibility:'PUBLIC'},'fixture');
  const before=objects.size;await db.exec("ALTER TABLE audit_events ADD CONSTRAINT reject_fixture CHECK(actor_id<>'fixture') NOT VALID");await assert.rejects(saveMedia(file,'fixture'));n++;eq(objects.size,before);assert.ok(discards>0);n++;

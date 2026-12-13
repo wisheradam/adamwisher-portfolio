@@ -45,10 +45,10 @@ async function ensureNoLoop(query:Query,source:string,destination:string,id?:str
 }
 export async function listModule(module:ModuleName,search:string,offset:number){const {table,primary}=modules[module];return publicationState(table,await store.query(`SELECT * FROM ${table} WHERE ${module==="feature-flags"?"TRUE":"deleted_at IS NULL"} AND ${primary} ILIKE $1 ORDER BY updated_at DESC LIMIT 25 OFFSET $2`,[`%${search}%`,offset]));}
 export async function getModule(module:ModuleName,id:string){return (await store.query(`SELECT * FROM ${modules[module].table} WHERE id=$1 ${module==="feature-flags"?"":"AND deleted_at IS NULL"}`,[id]))[0];}
-export async function writeModule(module:ModuleName,raw:unknown,actor:string,id?:string){
+export async function writeModule(module:ModuleName,raw:unknown,actor:string,id?:string,revisionId?:string){
   const data=validateModule(module,raw),{table}=modules[module],now=new Date().toISOString();
   return store.transaction(async query=>{
-    const before=id?(await query(`SELECT * FROM ${table} WHERE id=$1 FOR UPDATE`,[id]))[0]:undefined;
+    const before=id?(await query(`SELECT * FROM ${table} WHERE id=$1 ${module==="feature-flags"?"":"AND deleted_at IS NULL"} FOR UPDATE`,[id]))[0]:undefined;
     if(before&&(raw as Record<string,unknown>).updated_at!==undefined&&(raw as Record<string,unknown>).updated_at!==before.updated_at)throw new InputError("Record changed. Reload before saving.",409);
     if(id&&!before)throw new InputError("Not found",404);
     const values:Row={...before,...data,id:id??randomUUID(),created_at:before?.created_at??now,updated_at:now,updated_by:actor};
@@ -65,7 +65,7 @@ export async function writeModule(module:ModuleName,raw:unknown,actor:string,id?
     const columns=Object.keys(values).filter(key=>["id","created_at","updated_at","updated_by",...(work.has(module)?["published_at"]:[]),...fieldsFor(module).map(f=>f.name)].includes(key));
     const after=(await query(`INSERT INTO ${table}(${columns.join(",")}) VALUES(${columns.map((_,i)=>`$${i+1}`).join(",")}) ON CONFLICT(id) DO UPDATE SET ${columns.filter(key=>key!=="id").map(key=>`${key}=excluded.${key}`).join(",")} RETURNING *`,columns.map(key=>values[key])))[0];
     const publicationAction=await syncPublication(query,table,after,data.status,actor);
-    await query("INSERT INTO audit_events(id,actor_id,action,entity_type,entity_id,before_state,after_state,created_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8)",[randomUUID(),actor,publicationAction??(before?"UPDATED":"CREATED"),table,String(after.id),JSON.stringify(before??null),JSON.stringify(after),now]);
+    await query("INSERT INTO audit_events(id,actor_id,action,entity_type,entity_id,before_state,after_state,created_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8)",[randomUUID(),actor,revisionId?"REVISION_RESTORED":publicationAction??(before?"UPDATED":"CREATED"),table,String(after.id),JSON.stringify(before??null),JSON.stringify(revisionId?{...after,restored_revision_id:revisionId}:after),now]);
     return after;
   });
 }

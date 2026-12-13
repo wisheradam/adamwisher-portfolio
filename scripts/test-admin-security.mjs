@@ -122,5 +122,19 @@ try{
  const renewed=await login('owner@example.test',changed);assert.equal(renewed.status,200);const newOwnerCookie=renewed.headers.get('set-cookie').split(';')[0];
  assert.equal((await req('/api/admin/logout',{method:'POST',headers:{...json,cookie:newOwnerCookie}})).status,200);
  assert.equal((await req('/api/admin/users',{headers:{cookie:newOwnerCookie}})).status,401);
+ const beforePolicy=await login(editor.email,editor.password);
+ assert.equal(beforePolicy.status,200);
+ const beforePolicyCookie=beforePolicy.headers.get('set-cookie').split(';')[0];
+ assert.equal((await req('/api/admin/records/projects',{headers:{cookie:beforePolicyCookie}})).status,200);
+ await stop();
+ env.ADMIN_MFA_KEY=randomBytes(32).toString('hex');
+ env.ADMIN_MFA_REQUIRED_ROLES='EDITOR';
+ await start();
+ assert.equal((await req('/api/admin/records/projects',{headers:{cookie:beforePolicyCookie}})).status,401);
+ const enrollment=await login(editor.email,editor.password);
+ assert.equal(enrollment.status,202);
+ assert.equal(enrollment.headers.get('set-cookie'),null);
+ assert.equal((await enrollment.json()).challenge,'enroll');
+ console.log('Admin MFA role policy: preexisting password-only Editor session rejected; enrollment gets no session.');
  console.log('Admin security integration passed: roles, API boundaries, last admin, deactivation, revocation, rate limit');
 }finally{await stop();await rm(temp,{recursive:true,force:true});}

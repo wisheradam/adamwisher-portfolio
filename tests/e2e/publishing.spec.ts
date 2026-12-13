@@ -46,7 +46,19 @@ for(const c of cases)test(`${c.module}: UI publication lifecycle isolates workin
   await row.getByRole('button',{name:'Unpublish',exact:true}).click();await expect(row).toContainText('Unpublished');await check(null,v2);
   await row.getByRole('button',{name:'Republish',exact:true}).click();await expect(row).toContainText('Published');await check(v2,v1);
   if(c.module==='certifications')for(const width of [390,320]){await publicPage.setViewportSize({width,height:900});for(const theme of ['light','dark']){await publicPage.evaluate(t=>localStorage.setItem('adam-theme',t),theme);await publicPage.reload();await expect(publicPage.getByRole('heading',{name:v2,exact:true})).toBeVisible();expect(await publicPage.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);await expect(publicPage.locator('li.course-row').filter({hasText:v2}).getByRole('link')).toHaveAttribute('href','https://example.org/synthetic-credential');await publicPage.screenshot({path:testInfo.outputPath(`admin-certification-${width}-${theme}.png`),fullPage:true});}}
-  await page.goto('/admin/audit-log');const audit=page.locator('tbody tr').filter({hasText:id});for(const action of ['DRAFT_SAVED','PUBLISHED','PUBLICATION_UPDATED','UNPUBLISHED','REPUBLISHED'])await expect(audit.getByRole('cell',{name:action,exact:true}).first()).toBeVisible();
+  const historyPath=`/api/admin/revisions/${c.module}/${id}`;
+  expect((await publicPage.request.get(historyPath)).status()).toBe(401);
+  const listed = await (await page.request.get(historyPath)).json();
+  expect((await page.request.post(historyPath,{headers:{Origin:origin},data:{revision:listed.revisions[0].id,updated_at:'stale'}})).status()).toBe(409);
+  await row.getByRole('button',{name:'Revision history'}).click();
+  const choices=row.getByRole('button',{name:'Restore as Draft'});
+  await expect(choices).toHaveCount(3);
+  page.once('dialog',dialog=>dialog.accept());
+  await choices.last().click();
+  await expect(row).toContainText('Restored as Draft.');
+  await expect(row).toContainText(v1);
+  await check(v2,v1);
+  await page.goto('/admin/audit-log');const audit=page.locator('tbody tr').filter({hasText:id});for(const action of ['DRAFT_SAVED','PUBLISHED','PUBLICATION_UPDATED','UNPUBLISHED','REPUBLISHED','REVISION_RESTORED'])await expect(audit.getByRole('cell',{name:action,exact:true}).first()).toBeVisible();
  }finally{
   if(id)expect((await page.request.delete(`${api}/${id}`,{headers:{Origin:origin}})).status()).toBe(204);
   if(parentId)expect((await page.request.delete(`/api/admin/records/products/${parentId}`,{headers:{Origin:origin}})).status()).toBe(204);

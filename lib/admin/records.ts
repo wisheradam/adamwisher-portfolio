@@ -54,7 +54,7 @@ export async function get(kind: Kind, id: string) {
   return (await store.query(`SELECT * FROM ${kind} WHERE id=$1 AND deleted_at IS NULL`,[id]))[0];
 }
 export class RecordPublishPermissionError extends Error {}
-export async function write(kind: Kind, data: Record<string,string|number|null>, actor: string, id?: string, allowPublish = true) {
+export async function write(kind: Kind, data: Record<string,string|number|null>, actor: string, id?: string, allowPublish = true, revisionId?:string) {
   const now = new Date().toISOString();
   return store.transaction(async query => {
     const before = id ? (await query(`SELECT * FROM ${kind} WHERE id=$1 AND deleted_at IS NULL FOR UPDATE`,[id]))[0] : undefined;
@@ -81,7 +81,7 @@ export async function write(kind: Kind, data: Record<string,string|number|null>,
     const after=(await query(`INSERT INTO ${kind} (${columns.join(",")}) VALUES (${placeholders.join(",")}) ON CONFLICT(id) DO UPDATE SET ${columns.filter(k=>k!=="id").map(k=>`${k}=excluded.${k}`).join(",")} RETURNING *`,columns.map(k=>values[k])))[0];
     const publicationAction=await syncPublication(query,kind,after,data.status,actor);
     const action=before?.status!==after.status&&after.status==="PUBLISHED"?"PUBLISHED":before?.status==="PUBLISHED"&&after.status!=="PUBLISHED"?"UNPUBLISHED":before?"UPDATED":"CREATED";
-    await audit(query,actor,publicationAction??action,kind,entityId,before??null,after);
+    await audit(query,actor,revisionId?"REVISION_RESTORED":publicationAction??action,kind,entityId,before??null,revisionId?{...after,restored_revision_id:revisionId}:after);
     return after;
   });
 }

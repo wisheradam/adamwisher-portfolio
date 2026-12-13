@@ -26,6 +26,10 @@ async function usage(query:Query,id:string){const found=[];for(const entry of re
  UNION ALL SELECT id FROM products WHERE deleted_at IS NULL AND attachment_ids::jsonb ? $1
  UNION ALL SELECT entity_id FROM publication_snapshots WHERE entity_type='products'
  AND (payload::jsonb->>'attachment_ids')::jsonb ? $1 LIMIT 1`,[id]);
+ const historic=await query(`SELECT id FROM publication_history
+ WHERE payload::jsonb->>'company_logo_media_id'=$1 OR payload::jsonb->>'media_id'=$1
+ OR payload::jsonb->>'certificate_media_id'=$1 OR (payload::jsonb->>'attachment_ids')::jsonb ? $1 LIMIT 1`,[id]);
+ if(historic.length)found.push("Publication history");
  if(recordLinks.length)found.push("Project or app attachments");
  return found;}
 export async function mediaUsage(id:string){root();return usage(store.query,id);}
