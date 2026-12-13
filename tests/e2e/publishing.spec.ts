@@ -33,6 +33,19 @@ for(const c of cases)test(`${c.module}: UI publication lifecycle isolates workin
   const row=page.locator('tbody tr').filter({hasText:tag});await expect(row).toHaveCount(1);await expect(row).toContainText('Unpublished');expect((await publicPage.request.get(`${api}/${id}`)).status()).toBe(401);
   const check=async(visible:string|null,hidden:string)=>{await publicPage.goto(publicRoute);if(visible)await expect(publicPage.getByRole('heading',{name:visible,exact:c.module!=='releases'})).toBeVisible();await expect(publicPage.getByText(hidden,{exact:true})).toHaveCount(0);const http=await publicPage.request.get(publicRoute);expect(await http.text()).not.toContain(hidden);if(c.module==='apps'){await publicPage.goto('/apps');if(visible)await expect(publicPage.getByRole('heading',{name:visible,exact:true})).toBeVisible();await expect(publicPage.getByText(hidden,{exact:true})).toHaveCount(0);expect(await (await publicPage.request.get('/apps')).text()).not.toContain(hidden);}};
   await check(null,v1);
+  if(c.module!=='apps'){
+   const previewPath=`/admin/preview/modules/${c.module}/${id}`;
+   const anonymous=await publicPage.request.get(previewPath,{maxRedirects:0});
+   expect(anonymous.status()).toBe(307);
+   expect(anonymous.headers().location).toContain('/admin/login');
+   await row.getByRole('link',{name:'Preview',exact:true}).click();
+   await expect(page.getByRole('heading',{name:v1,exact:true})).toBeVisible();
+   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content','noindex, nofollow');
+   await expect(page.getByText('Clearly synthetic isolated acceptance fixture.',{exact:true})).toBeVisible();
+   await page.goBack();
+   await page.locator("#module-search").fill(tag);
+   await row.waitFor();
+  }
   await row.getByRole('button',{name:'Publish',exact:true}).click();await expect(row).toContainText('Published');await check(v1,v2);
   await row.getByRole('button',{name:'Edit',exact:true}).click();await form.getByLabel(c.label,{exact:true}).fill(v2);await check(v1,v2);
   await form.getByRole('button',{name:'Save draft',exact:true}).click();await expect(form).toHaveCount(0);await expect(row).toContainText('Published with unpublished changes');await check(v1,v2);
@@ -81,6 +94,12 @@ test('publishing RBAC, rejected requests and session loss preserve public conten
   expect((await reader.request.patch(`/api/admin/modules/certifications/${id}`,{headers:{Origin:origin},data:{title:'Denied draft',status:'DRAFT'}})).status()).toBe(403);
   await editor.locator('tbody tr').filter({hasText:tag}).getByRole('button',{name:'Edit',exact:true}).click();const form=editor.locator('form.admin-editor');await form.getByLabel('Title',{exact:true}).fill(tag+' private draft');await form.getByRole('button',{name:'Save draft',exact:true}).click();await expect(form).toHaveCount(0);await expect(editor.locator('tbody tr').filter({hasText:tag})).toContainText('Published with unpublished changes');
   const publicPage=await browser.newPage();await publicPage.goto('/education');await expect(publicPage.getByRole('heading',{name:tag,exact:true})).toBeVisible();await expect(publicPage.getByText(tag+' private draft',{exact:true})).toHaveCount(0);expect(await (await publicPage.request.get('/education')).text()).not.toContain(tag+' private draft');
+  const previewPath=`/admin/preview/modules/certifications/${id}`;
+  await expect(reader.getByRole('link',{name:'Preview',exact:true})).toHaveCount(0);
+  expect((await reader.request.get(previewPath)).status()).toBe(404);
+  const editorPreview=await editor.request.get(previewPath);
+  expect(editorPreview.status()).toBe(200);
+  expect(await editorPreview.text()).toContain(tag+' private draft');
   // Revoke the active editor session while its form is open.
   await editor.getByRole('button',{name:'Edit',exact:true}).click();await form.getByLabel('Title',{exact:true}).fill(tag+' lost session');
   expect((await page.request.patch(`/api/admin/users/${accounts[0].id}`,{headers:{Origin:origin},data:{role:'EDITOR',active:false}})).status()).toBe(200);

@@ -27,13 +27,13 @@ Scope is Draft PR #24 at `a62eec96671cc20a6ceb7a070b095a6c4db86d2c` plus this st
 
 Super Admin can publish, withdraw, archive and soft-delete. Editors can write working records and use authorized previews; read-only users cannot mutate or open draft previews. The six snapshot modules preserve the last approved public version while working edits continue. Unpublish removes the snapshot and retains the working row. SEO and flag/redirect settings use their own runtime switches. Legacy Projects retain the approved live-row model and their protected catalog has a separate access boundary. Publishing attachments requires an eligible public publication and matching source configuration.
 
-Dedicated preview pages cover Projects and Apps. The other snapshot managers expose working fields and publication actions; a rendered private preview for each public surface requires an agreed display and access contract. Runtime test evidence must be read at the exact stacked commit.
+Private previews cover Projects, Apps, Experience, Education, Certifications, Releases, and Timeline. The five structured previews render saved working fields and private media links for authorized reviewers. Public pages continue to use approved snapshots. Runtime test evidence must be read at the exact stacked commit.
 
 ## Owner decisions
 
 - Choose production MFA rollout roles and approve secret custody and recovery procedures.
 - Decide whether to add historical content comparison, draft versioning, or a retention and pruning policy for published history.
-- Decide whether to add a Knowledge editor, render private previews for the other snapshot modules, or build a Messages inbox. These require scope and acceptance criteria. Project snapshot parity and editing source-controlled case studies also change the current editorial contract.
+- Decide whether to add the editor acceptance criteria for Knowledge management, Project snapshot parity, and editing source-controlled case studies in Stage 5. Messages Inbox remains a separate decision.
 
 ## MFA and revision operations
 

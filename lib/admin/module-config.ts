@@ -12,5 +12,5 @@ export const modules={
  "feature-flags":{table:"feature_flags",title:"Feature Flags",primary:"flag_key",fields:[{name:"flag_key",label:"Flag key",type:"select",required:true,options:["show_apps","show_history","enable_ask_adam","show_education","show_experimental_projects"]},{name:"description",label:"Description",type:"text",required:true},{name:"enabled",label:"Enabled",type:"boolean"}]},
 } as const;
 export type ModuleName=keyof typeof modules;
-export function isModule(value:string):value is ModuleName{return value in modules;}
+export function isModule(value:string):value is ModuleName{return Object.hasOwn(modules,value);}
 export function fieldsFor(module:ModuleName):readonly Field[]{return modules[module].fields as readonly Field[];}
