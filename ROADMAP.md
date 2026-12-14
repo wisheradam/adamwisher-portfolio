@@ -77,7 +77,7 @@ All entries were reviewed on 29 November 2026. Each links to the applicable [pro
 | 4 | Admin MFA with recovery and session protection, plus revision history and restore as Draft with historical media protection | Implemented and [verified in exact-SHA CI](https://github.com/wisheradam/adamwisher-portfolio/actions/runs/49166425668). Production MFA rollout is pending. |
 | 5 | Complete the CMS with Project Draft/Published parity, editable case studies, Ask Adam knowledge management, private rendered previews, and remaining Dashboard, Users, and Settings workflows | Implemented in Draft #26 for local and CI review. Detailed case-study copy and public knowledge reconciliation use the Admin publication workflow. Existing layouts and URLs are preserved. Managed retrieval remains gated for hosted acceptance. |
 | 6 | Permanent PostgreSQL and S3, independent backup and verified restore, source reconciliation, and minimal isolated hosted acceptance | Hosted validation and provisioning approvals remain open. The cancelled 24-hour rehearsal stays closed under this roadmap. |
-| 7 | Separately authorized production release, migration or bootstrap, cutover, and owner acceptance | Pending. Start the public redesign after owner acceptance. |
+| 7 | Separately authorized production release, migration or bootstrap, cutover, and owner acceptance | [Release preparation underway](docs/admin-console/stage7-release.md). Hosted acceptance and production approvals remain pending. Start the public redesign after owner acceptance. |
 
 Messages Inbox remains a separate product decision. Preserve the Draft #24 and #26 stack and use R01–R11, M01–M13, and gates G02–G05/G10 for applicable Admin acceptance.
 
