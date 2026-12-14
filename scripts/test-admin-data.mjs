@@ -18,9 +18,10 @@ try{
  await child(['scripts/admin-migrate.mjs']);await child(['scripts/admin-migrate.mjs']);await child(['scripts/admin-bootstrap.mjs']);
  const legacy=path.join(temp,'legacy.sqlite');
  execFileSync('python3',['-c',`import sqlite3,sys
-c=sqlite3.connect(sys.argv[1]);c.executescript("CREATE TABLE projects (id TEXT PRIMARY KEY,slug TEXT,title TEXT,summary TEXT,body TEXT,category TEXT,role TEXT,status TEXT,visibility TEXT,featured INTEGER,sort_order INTEGER,seo_title TEXT,seo_description TEXT,published_at TEXT,deleted_at TEXT,created_at TEXT,updated_at TEXT,updated_by TEXT);CREATE TABLE products (id TEXT PRIMARY KEY,slug TEXT,title TEXT,type TEXT,summary TEXT,body TEXT,status TEXT,visibility TEXT,version TEXT,website_url TEXT,github_url TEXT,featured INTEGER,deleted_at TEXT,created_at TEXT,updated_at TEXT,updated_by TEXT);CREATE TABLE audit_events (id TEXT PRIMARY KEY,actor_id TEXT,action TEXT,entity_type TEXT,entity_id TEXT,before_state TEXT,after_state TEXT,created_at TEXT);");c.execute("INSERT INTO projects(id,slug,title,status,visibility,created_at,updated_at,updated_by,summary,body,category,role,featured,sort_order) VALUES ('legacy','legacy-import','Legacy','DRAFT','PRIVATE','2020','2020','legacy','','','','',0,0)");c.commit()`,legacy]);
+c=sqlite3.connect(sys.argv[1]);c.executescript("CREATE TABLE projects (id TEXT PRIMARY KEY,slug TEXT,title TEXT,summary TEXT,body TEXT,category TEXT,role TEXT,status TEXT,visibility TEXT,featured INTEGER,sort_order INTEGER,seo_title TEXT,seo_description TEXT,published_at TEXT,deleted_at TEXT,created_at TEXT,updated_at TEXT,updated_by TEXT);CREATE TABLE products (id TEXT PRIMARY KEY,slug TEXT,title TEXT,type TEXT,summary TEXT,body TEXT,status TEXT,visibility TEXT,version TEXT,website_url TEXT,github_url TEXT,featured INTEGER,deleted_at TEXT,created_at TEXT,updated_at TEXT,updated_by TEXT);CREATE TABLE audit_events (id TEXT PRIMARY KEY,actor_id TEXT,action TEXT,entity_type TEXT,entity_id TEXT,before_state TEXT,after_state TEXT,created_at TEXT);");c.execute("INSERT INTO projects(id,slug,title,status,visibility,created_at,updated_at,updated_by,summary,body,category,role,featured,sort_order) VALUES ('legacy','legacy-import','Legacy','PUBLISHED','PUBLIC','2020','2020','legacy','','','','',0,0)");c.commit()`,legacy]);
  await child(['scripts/admin-import-sqlite.mjs',legacy]);await child(['scripts/admin-import-sqlite.mjs',legacy]);
- let pg=await PGlite.create(dbPath);assert.equal((await pg.query("SELECT count(*)::integer AS n FROM projects WHERE id='legacy'")).rows[0].n,1);await pg.close();
+ let pg=await PGlite.create(dbPath);assert.equal((await pg.query("SELECT count(*)::integer AS n FROM projects WHERE id='legacy'")).rows[0].n,1);
+ assert.equal((await pg.query("SELECT count(*)::integer AS n FROM publication_history WHERE entity_type='projects' AND entity_id='legacy'")).rows[0].n,1);await pg.close();
  await start();
  assert.equal((await request('/api/admin/records/projects')).status,401);
  const login=await request('/api/admin/login',{method:'POST',headers:{origin:base,'content-type':'application/json'},body:JSON.stringify({email:'admin@example.test',password})});assert.equal(login.status,200);
@@ -37,7 +38,11 @@ c=sqlite3.connect(sys.argv[1]);c.executescript("CREATE TABLE projects (id TEXT P
  await stop();await start();assert.equal((await request('/work/stage-one-test')).status,200);
  const edit=await request('/api/admin/records/projects/'+project.id,{method:'PATCH',headers,body:JSON.stringify({summary:'Updated after restart'})});assert.equal(edit.status,200);
  await stop();await start();const reread=await request('/api/admin/records/projects/'+project.id,{headers:{cookie}});assert.equal((await reread.json()).summary,'Updated after restart');
- assert.equal((await patch(project.id,'DRAFT')).status,200);assert.equal((await request('/work/stage-one-test')).status,404);
+ assert.equal((await patch(project.id,'DRAFT')).status,200);
+ const draftIsolation=await request('/work/stage-one-test');
+ assert.equal(draftIsolation.status,200);
+ assert.equal((await draftIsolation.text()).includes('Updated after restart'),false);
+ assert.equal((await patch(project.id,'ARCHIVED')).status,200);assert.equal((await request('/work/stage-one-test')).status,404);
  assert.equal((await request('/api/admin/records/products/'+product.id,{method:'DELETE',headers})).status,204);
  await stop();pg=await PGlite.create(dbPath);const audit=await pg.query('SELECT count(*)::integer AS n FROM audit_events');assert.ok(audit.rows[0].n>=7);
  const actor=(await pg.query("SELECT id FROM admin_users LIMIT 1")).rows[0].id;await pg.exec(`ALTER TABLE audit_events ADD CONSTRAINT reject_test_actor CHECK(actor_id <> '${actor}') NOT VALID`);await pg.close();
