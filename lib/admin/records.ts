@@ -54,14 +54,13 @@ export async function get(kind: Kind, id: string) {
   return (await store.query(`SELECT * FROM ${kind} WHERE id=$1 AND deleted_at IS NULL`,[id]))[0];
 }
 export class RecordPublishPermissionError extends Error {}
-export async function write(kind: Kind, data: Record<string,string|number|null>, actor: string, id?: string, allowPublish = true) {
+export async function write(kind: Kind, data: Record<string,string|number|null>, actor: string, id?: string, allowPublish = true, revisionId?:string) {
   const now = new Date().toISOString();
   return store.transaction(async query => {
     const before = id ? (await query(`SELECT * FROM ${kind} WHERE id=$1 AND deleted_at IS NULL FOR UPDATE`,[id]))[0] : undefined;
     if(before&&data.updated_at!==undefined&&data.updated_at!==before.updated_at)throw new Error("Record changed. Reload before saving.");
     if (id && !before) throw new Error("Not found");
-    if (!allowPublish && (data.status === "PUBLISHED" || data.status === "ARCHIVED" ||
-       (kind === "projects" && before?.status === "PUBLISHED"))) throw new RecordPublishPermissionError();
+    if (!allowPublish && (data.status === "PUBLISHED" || data.status === "ARCHIVED")) throw new RecordPublishPermissionError();
     // Lock attachments in a stable order to serialize against media replacement/deletion.
     if (data.attachment_ids !== undefined || data.status === "PUBLISHED") {
       const ids = parseAttachmentIds(data.attachment_ids === undefined ? before?.attachment_ids : data.attachment_ids);
@@ -80,8 +79,7 @@ export async function write(kind: Kind, data: Record<string,string|number|null>,
     const placeholders=columns.map((_,i)=>`$${i+1}`);
     const after=(await query(`INSERT INTO ${kind} (${columns.join(",")}) VALUES (${placeholders.join(",")}) ON CONFLICT(id) DO UPDATE SET ${columns.filter(k=>k!=="id").map(k=>`${k}=excluded.${k}`).join(",")} RETURNING *`,columns.map(k=>values[k])))[0];
     const publicationAction=await syncPublication(query,kind,after,data.status,actor);
-    const action=before?.status!==after.status&&after.status==="PUBLISHED"?"PUBLISHED":before?.status==="PUBLISHED"&&after.status!=="PUBLISHED"?"UNPUBLISHED":before?"UPDATED":"CREATED";
-    await audit(query,actor,publicationAction??action,kind,entityId,before??null,after);
+    await audit(query,actor,revisionId?"REVISION_RESTORED":publicationAction??(before?"UPDATED":"CREATED"),kind,entityId,before??null,revisionId?{...after,restored_revision_id:revisionId}:after);
     return after;
   });
 }

@@ -56,20 +56,17 @@ for (const kind of ["projects", "products"] as const) test(`${kind} attachments 
     await page.locator("tbody tr").filter({hasText:slug}).getByRole("button",{name:"Edit",exact:true}).click();
     await expect(form.getByRole("link",{name:filenames[0]})).toBeVisible();
     await form.getByRole("button",{name:`Remove ${filenames[0]}`}).click();
-    // App working edits use its snapshot. Projects retain the existing owner-only published edit model.
-    if(!isApp) await form.getByRole("combobox",{name:"Status",exact:true}).selectOption("DRAFT");
     await form.getByRole("button",{name:"Save draft",exact:true}).click();
     await expect(form).toHaveCount(0);
-    expect((await request.get(`/api/media/${ids[0]}`)).status()).toBe(isApp?200:404);
-    if(isApp) {
-      expect(await countPublicLinks()).toContain(filenames[0]);
-      expect((await page.request.delete(`/api/admin/media/${ids[0]}`,{headers})).status()).toBe(409);
-    }
+    expect((await request.get(`/api/media/${ids[0]}`)).status()).toBe(200);
+    expect(await countPublicLinks()).toContain(filenames[0]);
+    expect((await page.request.delete(`/api/admin/media/${ids[0]}`,{headers})).status()).toBe(409);
     expect((await page.request.patch(recordEndpoint,{headers,data:{status:"PUBLISHED"}})).status()).toBe(200);
     expect(await countPublicLinks()).not.toContain(filenames[0]);
     expect((await request.get(`/api/media/${ids[0]}`)).status()).toBe(404);
     expect((await page.request.patch(recordEndpoint,{headers,data:{status:"ARCHIVED"}})).status()).toBe(200);
     expect((await request.get(`/api/media/${ids[1]}`)).status()).toBe(404);
+    expect((await page.request.delete(`/api/admin/media/${ids[0]}`,{headers})).status()).toBe(409);
   } finally {
     if(id) await page.request.delete(`${endpoint}/${id}`,{headers});
     for(const asset of ids) await page.request.delete(`/api/admin/media/${asset}`,{headers});

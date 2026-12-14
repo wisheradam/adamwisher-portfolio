@@ -13,11 +13,12 @@ const migrations=readdirSync('lib/admin/migrations').sort().map(f=>({version:f.s
 let n=0;const eq=(a,b)=>{assert.deepEqual(a,b);n++;};
 try{
  await base.query(`CREATE SCHEMA "${schema}"`);
- eq((await migrate(store,migrations)).applied.length,6);
- eq((await migrate(store,migrations)).skipped.length,6);
+ eq((await migrate(store,migrations)).applied.length,11);
+ eq((await migrate(store,migrations)).skipped.length,11);
  await store.query("INSERT INTO projects(id,slug,title,created_at,updated_at,updated_by) VALUES($1,$2,$3,$4,$4,$5)",['retained','retained','Draft',new Date().toISOString(),'fixture']);
  await assert.rejects(store.transaction(async q=>{await q("UPDATE projects SET title='lost' WHERE id='retained'");await q("INSERT INTO missing_relation VALUES(1)");}));n++;
  eq((await store.query("SELECT title FROM projects WHERE id='retained'"))[0].title,'Draft');
+ await store.query("UPDATE case_studies SET title=$1 WHERE id=$2",["Restored editorial draft","check2go"]);
  const data=await store.transaction(async q=>{
   const tables=(await q("SELECT tablename FROM pg_tables WHERE schemaname=$1 ORDER BY tablename",[schema])).map(r=>r.tablename);
   return Promise.all(tables.map(async table=>({table,rows:await q(`SELECT * FROM "${table}"`)})));
@@ -27,9 +28,12 @@ try{
  try {
   await migrate({transaction:fn=>restore.transaction(tx=>fn(async(s,v=[]) => (await tx.query(s,v)).rows))},migrations);
   await restore.transaction(async tx=>{
+   // Replace the migration seeds with the authoritative exported working records.
+   await tx.exec("DELETE FROM case_studies");
    for(const {table,rows} of data){if(table==='admin_schema_migrations')continue;for(const row of rows){const cols=Object.keys(row);await tx.query(`INSERT INTO "${table}"(${cols.map(c=>'"'+c+'"').join(',')}) VALUES(${cols.map((_,i)=>'$'+(i+1)).join(',')})`,cols.map(k=>row[k] instanceof Date?row[k].toISOString():row[k]));}}
   });
   eq((await restore.query("SELECT title FROM projects WHERE id='retained'")).rows[0].title,'Draft');
+  eq((await restore.query("SELECT title FROM case_studies WHERE id='check2go'")).rows[0].title,'Restored editorial draft');
  }finally{await restore.close();}
- console.log(`Disposable PostgreSQL integration: ${n} checks passed (all six SQL migrations, ledger skip, bound parameters, transaction rollback, logical export and isolated restore)`);
+ console.log(`Disposable PostgreSQL integration: ${n} checks passed (all eleven SQL migrations, ledger skip, bound parameters, transaction rollback, logical export and isolated restore)`);
 }finally{await base.query(`DROP SCHEMA IF EXISTS "${schema}" CASCADE`);}

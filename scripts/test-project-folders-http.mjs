@@ -14,7 +14,22 @@ try{
  const response=await request('/');eq(response.status,200);let html=await response.text();eq((html.match(/class="gf-root"/g)??[]).length,7);eq(html.includes('folder-public'),true);eq(html.includes('/og?path=%2Fwork%2Ffolder-public'),true);
  for(const marker of ['folder-draft','folder-private','folder-archived','folder-deleted','DO_NOT_SERIALIZE_BODY','/api/admin/media/secret','/projects/secret','Untitled','Add a file'])eq(html.includes(marker),false);
  eq((await request('/project-visuals/ssot-light.svg')).status,200);eq((await request('/og?path=%2Fwork%2Ffolder-public')).status,200);eq((await request('/projects/product-checker',{redirect:'manual'})).status,307);
- eq((await request('/api/admin/records/projects/'+pub.id,{method:'PATCH',headers,body:JSON.stringify({status:'DRAFT'})})).status,200);html=await (await request('/')).text();eq(html.includes('folder-public'),false);eq((html.match(/class="gf-root"/g)??[]).length,6);
+ const updateProject=body=>request('/api/admin/records/projects/'+pub.id,{method:'PATCH',headers,body:JSON.stringify(body)});
+ eq((await updateProject({status:'DRAFT',title:'unapproved changed project',seo_title:'unapproved SEO'})).status,200);
+ html=await (await request('/')).text();
+ eq(html.includes('folder-public'),true);
+ eq(html.includes('unapproved changed project'),false);
+ const detail=await (await request('/work/folder-public')).text();
+ eq(detail.includes('unapproved changed project'),false);
+ eq(detail.includes('unapproved SEO'),false);
+ eq((await (await request('/sitemap.xml')).text()).includes('/work/folder-public'),true);
+ eq((await updateProject({status:'ARCHIVED'})).status,200);
+ html=await (await request('/')).text();
+ eq(html.includes('folder-public'),false);
+ eq((html.match(/class="gf-root"/g)??[]).length,6);
+ eq((await request('/work/folder-public')).status,404);
+ eq((await request('/og?path=%2Fwork%2Ffolder-public')).status,404);
+ eq((await (await request('/sitemap.xml')).text()).includes('/work/folder-public'),false);
  await stop();env.PUBLIC_CONTENT_SOURCE='static';env.ADMIN_DB_PATH='/nonexistent/folder-static-do-not-open';delete env.ADMIN_DATABASE_DRIVER;delete env.ADMIN_DB_RESOURCE_ARN;delete env.ADMIN_DB_SECRET_ARN;delete env.ADMIN_DATABASE_URL;env.NODE_ENV='production';await start();for(const route of ['/work','/','/apps','/sitemap.xml','/robots.txt','/work/single-source-of-truth','/work/check2go','/work/innova-knowledge-base','/work/business-systems-transformation','/work/ai-support-assistant','/work/prescription-medication-marketplace']){const r=await request(route);eq(r.status,200);if(route==='/work')eq(((await r.text()).match(/class="gf-root"/g)??[]).length,6);}
  for(const route of ['/work/missing-managed','/apps/missing-managed','/apps/missing-managed/changelog'])eq((await request(route)).status,404);
  const fallback=await request('/');eq(fallback.status,200);eq(((await fallback.text()).match(/class="gf-root"/g)??[]).length,6);

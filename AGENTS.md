@@ -129,10 +129,13 @@ additional service-specific conventions; never copy actual credentials into Git.
 
 ## Admin Console & Publishing
 
-- The six-module snapshot runtime is implemented for Experience, Education,
-  Certifications/Training, Apps (`products`), Releases and Timeline. Preserve
-  `lib/admin/publication.ts` and `005_publication_snapshots.sql`. Legacy Projects
-  retain their existing workflow and are **outside** this snapshot model.
+- The snapshot runtime covers Projects, Apps, Experience, Education,
+  Certifications, Releases and Timeline. Use `lib/admin/publication.ts`
+  and preserve the historical migrations. Migration 009 backfills eligible
+  legacy Project publications and their first retained revisions. Case Studies and
+  Knowledge use the same snapshot and revision lifecycle. Preserve the case-study
+  layout, URLs and confidentiality notices, and reconcile eligible public retrieval
+  IDs with the isolated import before any hosted opt-in.
 - DRAFT/REVIEW saves leave approved snapshots unchanged. Explicit PUBLISHED
   promotes validated content; ARCHIVED unpublishes by removing the snapshot and
   retaining the working row. Republish row actions use persisted working data,
@@ -143,7 +146,7 @@ additional service-specific conventions; never copy actual credentials into Git.
   UI writes send `updated_at`, checked under row lock; stale writes are rejected.
   Legacy tokenless partial APIs retain their compatibility behavior. Do not
   silently extend conflict guarantees to every caller.
-- Public six-module readers use `publishedRows`, never mutable Admin rows;
+- Public managed readers use `publishedRows`, never mutable Admin rows;
   require PUBLIC visibility, no soft deletion, and public referenced parents.
   App metadata/listings must use the same approved representation. Keep Admin
   APIs and working previews authenticated; do not introduce public Draft APIs.

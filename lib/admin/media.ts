@@ -24,8 +24,12 @@ const refs=["experience:company_logo_media_id","education_records:media_id","cer
 async function usage(query:Query,id:string){const found=[];for(const entry of refs){const [table,column]=entry.split(":");const rows=await query(`SELECT COUNT(*) AS count FROM ${table} WHERE ${column}=$1 AND deleted_at IS NULL`,[id]);if(Number(rows[0].count)>0)found.push(`${table}: ${rows[0].count}`);}const published=await query("SELECT COUNT(*) AS count FROM publication_snapshots WHERE payload::jsonb->>'company_logo_media_id'=$1 OR payload::jsonb->>'media_id'=$1 OR payload::jsonb->>'certificate_media_id'=$1",[id]);if(Number(published[0].count)>0)found.push(`Published snapshots: ${published[0].count}`);
  const recordLinks=await query(`SELECT id FROM projects WHERE deleted_at IS NULL AND attachment_ids::jsonb ? $1
  UNION ALL SELECT id FROM products WHERE deleted_at IS NULL AND attachment_ids::jsonb ? $1
- UNION ALL SELECT entity_id FROM publication_snapshots WHERE entity_type='products'
+ UNION ALL SELECT entity_id FROM publication_snapshots WHERE entity_type IN ('products','projects')
  AND (payload::jsonb->>'attachment_ids')::jsonb ? $1 LIMIT 1`,[id]);
+ const historic=await query(`SELECT id FROM publication_history
+ WHERE payload::jsonb->>'company_logo_media_id'=$1 OR payload::jsonb->>'media_id'=$1
+ OR payload::jsonb->>'certificate_media_id'=$1 OR (payload::jsonb->>'attachment_ids')::jsonb ? $1 LIMIT 1`,[id]);
+ if(historic.length)found.push("Publication history");
  if(recordLinks.length)found.push("Project or app attachments");
  return found;}
 export async function mediaUsage(id:string){root();return usage(store.query,id);}
@@ -62,13 +66,10 @@ export async function deleteMedia(id:string,actor:string){root();return store.tr
 
 export async function getPublicMediaFile(id:string){
  if(process.env.PUBLIC_CONTENT_SOURCE!=="database")throw new MediaError("Not found",404);
- const linked = await store.query(`SELECT id FROM projects WHERE status='PUBLISHED' AND visibility='PUBLIC'
- AND deleted_at IS NULL AND attachment_ids::jsonb ? $1 LIMIT 1`, [id]);
- if (linked.length) return getMediaFile(id);
- const publishedApps = await store.query(`SELECT entity_id FROM publication_snapshots WHERE entity_type='products'
+ const publishedAttachments = await store.query(`SELECT entity_id FROM publication_snapshots WHERE entity_type IN ('products','projects')
  AND payload::jsonb->>'visibility'='PUBLIC' AND payload::jsonb->>'deleted_at' IS NULL
  AND (payload::jsonb->>'attachment_ids')::jsonb ? $1 LIMIT 1`,[id]);
- if (publishedApps.length) return getMediaFile(id);
+ if (publishedAttachments.length) return getMediaFile(id);
  let eligible=false;
  const candidates=await store.query("SELECT DISTINCT entity_type FROM publication_snapshots WHERE payload::jsonb->>'company_logo_media_id'=$1 OR payload::jsonb->>'media_id'=$1 OR payload::jsonb->>'certificate_media_id'=$1",[id]);
  for(const table of ["experience","education_records","certifications","releases","timeline_events"] as const){

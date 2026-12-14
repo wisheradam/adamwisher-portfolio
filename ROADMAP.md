@@ -67,7 +67,21 @@ All entries were reviewed on 29 November 2026. Each links to the applicable [pro
 
 ### Phase 3 · Admin Console and content management
 
-**RD-06 — Verify supported editorial workflows and close the largest gaps.** Next, P1 for reliable self-service. Editors, owner and delegated reviewers; operational control, R01–R11, M01–M13 and G02–G05/G10. Main contains the Admin shell and role-separated editing, preview, publication and audit capabilities. The [module registry](lib/admin/module-config.ts), [Admin routes](app/admin) and [role matrix](lib/admin/permissions.ts) establish the code inventory. Live durable acceptance is open. Review Dashboard, Projects and Case Studies, Experience, Education, Certifications, Apps, Releases, Timeline, Media, users/RBAC, audit, feature flags, SEO, redirects and settings. Verify working-state validation and recovery, supported gallery/image/document flows, asset removal, existing knowledge import and public-reader boundaries. Record unsupported bulk actions and first-class knowledge editing where evidence is missing. The six snapshot types and legacy Projects need separate matrices. Source-controlled case studies, attachments, project snapshot parity and richer document/galleries require scope and data-model approval. Start the inventory and timing with synthetic data in parallel; durable staging acceptance depends on RD-02 and RD-04. Exit when supported operations meet timing, success and self-service targets, with server RBAC, audit, atomic publication and isolated drafts verified. Owner is Admin Product and QA. Next produce a role × module × operation matrix. Consider ongoing support and migration cost before broadening scope.
+**RD-06 — Admin Console 1.0.** The owner approved the following delivery sequence on December 13, 2026. Complete Admin Console and owner acceptance before starting the public Figma redesign. [Approved plan](https://github.com/wisheradam/adamwisher-portfolio/pull/26) · [Functional completeness matrix](docs/admin-console/completeness.md)
+
+| Stage | Approved scope | Status |
+| --- | --- | --- |
+| 1 | Core Admin architecture and modules | Implemented |
+| 2 | PostgreSQL and S3 portability and Neon independence | Implemented with isolated CI evidence in Draft #24. Hosted acceptance remains open. |
+| 3 | Functional completeness audit and fixes | Delivered for review in Draft #26. |
+| 4 | Admin MFA with recovery and session protection, plus revision history and restore as Draft with historical media protection | Implemented and [verified in exact-SHA CI](https://github.com/wisheradam/adamwisher-portfolio/actions/runs/49166425668). Production MFA rollout is pending. |
+| 5 | Complete the CMS with Project Draft/Published parity, editable case studies, Ask Adam knowledge management, private rendered previews, and remaining Dashboard, Users, and Settings workflows | Implemented in Draft #26 for local and CI review. Detailed case-study copy and public knowledge reconciliation use the Admin publication workflow. Existing layouts and URLs are preserved. Managed retrieval remains gated for hosted acceptance. |
+| 6 | Permanent PostgreSQL and S3, independent backup and verified restore, source reconciliation, and minimal isolated hosted acceptance | Hosted validation and provisioning approvals remain open. The cancelled 24-hour rehearsal stays closed under this roadmap. |
+| 7 | Separately authorized production release, migration or bootstrap, cutover, and owner acceptance | Pending. Start the public redesign after owner acceptance. |
+
+Messages Inbox remains a separate product decision. Preserve the Draft #24 and #26 stack and use R01–R11, M01–M13, and gates G02–G05/G10 for applicable Admin acceptance.
+
+**Development First and Risk-Based Testing.** Implement approved work before repeating discovery. Reuse evidence for unchanged behavior, run focused checks during development, and batch related changes into milestones. At delivery boundaries, run mandatory regression, security, and exact-SHA CI checks. Apply migration, data integrity, and recovery checks where affected. Preserve test assertions and release approval gates. Record each checkpoint and continue independent approved work when a dependency blocks another task.
 
 ### Phase 4 · Content excellence
 

@@ -5,6 +5,7 @@ import type {
   AskAdamErrorResponse,
 } from "@/types/ask-adam";
 import { publicFlag } from "@/lib/admin/public-flags";
+import { managedKnowledge } from "@/lib/admin/managed-knowledge";
 import { retrieveKnowledge } from "@/lib/knowledge/retrieve";
 import { answerWithConfiguredLlm, buildFallbackAnswer, hasSufficientEvidence } from "@/lib/knowledge/answer";
 
@@ -42,7 +43,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json<AskAdamErrorResponse>({ error: "Conversation history is invalid or too long." }, { status: 400 });
   }
 
-  const records = retrieveKnowledge(question, { limit: 6 });
+  let additional;
+  try { additional = await managedKnowledge(); }
+  catch { return NextResponse.json({error:"Ask Adam is unavailable."},{status:503}); }
+  const records = retrieveKnowledge(question, { limit: 6, additional });
   let answer: string | null = null;
   if (hasSufficientEvidence(records)) {
     try { answer = await answerWithConfiguredLlm(question, records, body.history); } catch { /* Preserve availability without leaking provider details. */ }

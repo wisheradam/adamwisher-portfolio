@@ -5,9 +5,9 @@
 ## Working content and published snapshots
 
 [`005_publication_snapshots.sql`](../../lib/admin/migrations/005_publication_snapshots.sql)
-and [`publication.ts`](../../lib/admin/publication.ts) cover six entity tables.
+and [`publication.ts`](../../lib/admin/publication.ts) define the snapshot format. Migration 009 adds Projects to the seven-table workflow.
 They are `experience`, `education_records`, `certifications`, `products`,
-`releases` and `timeline_events`. A working row is editable in Admin. The public
+`releases`, `timeline_events` and `projects`. A working row is editable in Admin. The public
 reader uses the current JSON snapshot indexed by entity type and ID. Snapshots
 include the publisher, timestamp and a current revision counter.
 
@@ -49,17 +49,16 @@ flowchart LR
 ## Public visibility
 
 A current snapshot must be PUBLIC and non-deleted. Releases and Timeline also
-require each linked parent to be eligible. App and release parents use public
-snapshots. Legacy Project parents use the live published/public/non-deleted row.
+require each linked parent to be eligible. App, Release and Project parents use public snapshots.
 Removing an eligible parent can hide descendants while preserving their working
 rows and their own snapshots. Public readers are request-driven without a process
 snapshot cache. Already-open pages need a refresh to see changes.
 
-Legacy Projects use explicit status and visibility on the stored row. Their public
-records are eligible for the Work catalog only when the database source is enabled.
-The six static case studies keep their routes and content. Media file delivery on
-`main` remains authenticated through Admin. The draft S3 public endpoint has its
-own publication checks and release gates.
+Managed Projects appear in public Work only when the database source is enabled.
+The six static case studies keep their routes and content, and the protected
+Projects catalog keeps its separate access rules. Public attachment delivery
+requires an eligible snapshot; historical references protect media without
+making it publicly accessible.
 
 | Switch | Current behavior in source |
 | --- | --- |
@@ -74,9 +73,9 @@ HTML, direct URLs, sitemap and metadata as well as the Admin preview.
 
 ## Rollback
 
-Use explicit unpublish to remove one snapshot, or restore the intended working
-content and republish after review. The current snapshot table is not a historical
-revision store. Audit before/after payloads are evidence for a reviewed repair.
-The UI does not offer one-click restoration of old revisions. Reverting application
-code or cutover configuration also does not undo data or audit writes. Reconcile
-the database and media independently using the [recovery guide](operations.md#backup-and-recovery).
+Use explicit unpublish to remove a current snapshot. Editors and Super Admins
+can restore a retained publication to the working row as Draft. Only a separate
+Super Admin publish updates the public snapshot. History starts with the approved
+state captured at migration and includes later explicit publications. Already
+overwritten revisions are not reconstructed. Reconcile the database and media
+independently using the [recovery guide](operations.md#backup-and-recovery).

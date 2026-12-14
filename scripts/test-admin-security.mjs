@@ -91,8 +91,8 @@ try{
  assert.equal((await setAttachment(editorHeaders,{attachment_ids:[asset.id]})).status,200);
  assert.equal((await req('/api/media/'+asset.id)).status,404);
  assert.equal((await setAttachment(ownerHeaders,{status:'PUBLISHED',visibility:'PUBLIC'})).status,200);
- assert.equal((await setAttachment(editorHeaders,{attachment_ids:[]})).status,403);
- assert.equal((await setAttachment(ownerHeaders,{status:'DRAFT',attachment_ids:[]})).status,200);
+ assert.equal((await setAttachment(editorHeaders,{status:"DRAFT",attachment_ids:[]})).status,200);
+ assert.equal((await setAttachment(ownerHeaders,{status:'ARCHIVED'})).status,200);
  const editMedia=await req(`/api/admin/media/${asset.id}`,{method:'PATCH',headers:editorHeaders,body:JSON.stringify({alt_text:'Single pixel'})});assert.equal(editMedia.status,200);
  const reference=await req('/api/admin/modules/experience',{method:'POST',headers:editorHeaders,body:JSON.stringify({company:'Media Company',title:'Media Role',company_logo_media_id:asset.id})});assert.equal(reference.status,201,await reference.clone().text());
  assert.equal((await req(`/api/admin/media/${asset.id}`,{method:'DELETE',headers:ownerHeaders})).status,409);
@@ -122,5 +122,19 @@ try{
  const renewed=await login('owner@example.test',changed);assert.equal(renewed.status,200);const newOwnerCookie=renewed.headers.get('set-cookie').split(';')[0];
  assert.equal((await req('/api/admin/logout',{method:'POST',headers:{...json,cookie:newOwnerCookie}})).status,200);
  assert.equal((await req('/api/admin/users',{headers:{cookie:newOwnerCookie}})).status,401);
+ const beforePolicy=await login(editor.email,editor.password);
+ assert.equal(beforePolicy.status,200);
+ const beforePolicyCookie=beforePolicy.headers.get('set-cookie').split(';')[0];
+ assert.equal((await req('/api/admin/records/projects',{headers:{cookie:beforePolicyCookie}})).status,200);
+ await stop();
+ env.ADMIN_MFA_KEY=randomBytes(32).toString('hex');
+ env.ADMIN_MFA_REQUIRED_ROLES='EDITOR';
+ await start();
+ assert.equal((await req('/api/admin/records/projects',{headers:{cookie:beforePolicyCookie}})).status,401);
+ const enrollment=await login(editor.email,editor.password);
+ assert.equal(enrollment.status,202);
+ assert.equal(enrollment.headers.get('set-cookie'),null);
+ assert.equal((await enrollment.json()).challenge,'enroll');
+ console.log('Admin MFA role policy: preexisting password-only Editor session rejected; enrollment gets no session.');
  console.log('Admin security integration passed: roles, API boundaries, last admin, deactivation, revocation, rate limit');
 }finally{await stop();await rm(temp,{recursive:true,force:true});}

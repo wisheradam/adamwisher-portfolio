@@ -1,7 +1,7 @@
 import "server-only";
 import type { Metadata } from "next";
 import { store, type Row } from "@/lib/admin/db";
-import { publishedRows } from "@/lib/admin/publication";
+import { publishedCaseStudy,publishedRows } from "@/lib/admin/publication";
 import { publicFlag } from "@/lib/admin/public-flags";
 import { publicSeo } from "@/lib/admin/public-seo";
 import { STATIC_PAGES, NOINDEX } from "./site";
@@ -19,7 +19,12 @@ const appsPage:PublicPage={path:'/apps',title:'Apps & Tools — Adam Wisher',des
 // override cannot turn a private, missing or unpublished entity into a page.
 export async function resolvePublicPage(path:string):Promise<PublicPage|null>{
  if(path.length>400||(path!=='/'&&!/^\/[a-z0-9-]+(?:\/[a-z0-9-]+)*$/.test(path)))return null;
- if(Object.hasOwn(STATIC_PAGES,path))return {path,...STATIC_PAGES[path]};
+ if(Object.hasOwn(STATIC_PAGES,path)){
+  const baseline={path,...STATIC_PAGES[path]};
+  if(!path.startsWith('/work/'))return baseline;
+  const editorial=await publishedCaseStudy(path.slice('/work/'.length));
+  return editorial?{...baseline,title:`${editorial.title} — Adam Wisher`,description:String(editorial.summary),modified:String(editorial.updated_at)}:baseline;
+ }
  if(path==='/apps')return await publicFlag('show_apps')?appsPage:null;
  if(path==='/history'){
   if(process.env.PUBLIC_CONTENT_SOURCE!=='database'||!await publicFlag('show_history'))return null;
@@ -30,7 +35,7 @@ export async function resolvePublicPage(path:string):Promise<PublicPage|null>{
  const [,kind,slug,changelog]=match;
  if(kind==='work'){
   if(changelog||process.env.PUBLIC_CONTENT_SOURCE!=='database')return null;
-  const row=(await store.query("SELECT slug,title,summary,seo_title,seo_description,updated_at FROM projects WHERE slug=$1 AND status='PUBLISHED' AND visibility='PUBLIC' AND deleted_at IS NULL",[slug]))[0];
+  const row=(await publishedRows('projects')).find(project=>project.slug===slug);
   return row?projectPage(row):null;
  }
  if(process.env.PUBLIC_CONTENT_SOURCE!=='database'||!await publicFlag('show_apps'))return null;
@@ -56,7 +61,7 @@ export async function sitemapPages():Promise<PublicPage[]>{
    const apps=await publishedRows('products'),releases=await publishedRows('releases');
    for(const app of apps){if(!slugPattern.test(String(app.slug)))continue;pages.push(appPage(app));const related=releases.filter(r=>r.product_id===app.id);if(related.length)pages.push(changelogPage(app,related));}
   }
-  const projects=await store.query("SELECT slug,title,summary,seo_title,seo_description,updated_at FROM projects WHERE status='PUBLISHED' AND visibility='PUBLIC' AND deleted_at IS NULL");
+  const projects=await publishedRows('projects');
   for(const project of projects)if(slugPattern.test(String(project.slug))&&!STATIC_PAGES[`/work/${project.slug}`])pages.push(projectPage(project));
   const history=await resolvePublicPage('/history');if(history)pages.push(history);
   const excluded=new Set((await store.query('SELECT path FROM seo_metadata WHERE indexable=FALSE AND deleted_at IS NULL')).map(row=>row.path));

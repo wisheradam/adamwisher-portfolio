@@ -16,10 +16,9 @@ Removing an association preserves the file. Delete an unused file only from
 the Media Library under the existing role and reference checks.
 
 Use at most 12 distinct PNG, JPEG, WebP, or PDF files per record. Hosted
-Amplify delivery limits each file to 4 MiB. App snapshots keep the published
-attachment set while an editor works on the next revision. Published Projects
-retain the existing owner-controlled live edit model. Saving a Project back to
-Draft withdraws the live record and its exclusively linked files. Public
+Amplify delivery limits each file to 4 MiB. Project and App snapshots retain the published
+attachment set while an editor works on the next revision. Explicit Unpublish
+withdraws the publication and its exclusively linked files. Public
 downloads require a current eligible publication and database-source cutover.
 An asset shared with another published record can remain publicly accessible
 through that publication. For confidential drafts, upload a distinct asset.

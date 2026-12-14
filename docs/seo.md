@@ -66,7 +66,7 @@ card implementation; private media IDs are not published by this feature.
 ## Sitemap and robots
 
 `app/sitemap.ts` emits absolute, deduplicated public URLs and optional lastModified
-from approved snapshot payload timestamps (legacy Projects use their public row).
+from approved snapshot payload timestamps, including managed Projects.
 Draft timestamps do not advance public lastModified. Source-controlled entries
 omit fabricated modification dates. The dynamic sitemap is no-store and reflects
 publish/unpublish, parent visibility, flags, deletion and noindex rules on the next
