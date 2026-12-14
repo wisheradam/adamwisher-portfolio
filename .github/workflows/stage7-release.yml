@@ -1,0 +1,31 @@
+name: Stage 7 release tooling
+
+on:
+  push:
+    branches: [stage7/release-preparation]
+
+permissions:
+  contents: read
+
+jobs:
+  release-tooling:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Verify candidate checkout
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Validate repository engineering skills
+        run: node scripts/validate-engineering-skills.mjs
+      - name: Check release planner
+        run: node --test scripts/test-admin-release-plan.mjs
+      - name: Install local recovery tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y age postgresql
+      - name: Verify encrypted backup and restore on a disposable database
+        run: bash scripts/test-admin-recovery.sh
