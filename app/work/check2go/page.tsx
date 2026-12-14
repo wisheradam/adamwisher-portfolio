@@ -1,3 +1,4 @@
+import { publishedCaseStudy } from "@/lib/admin/publication";
 import { metadataForPath } from "@/lib/seo/public-pages";
 import { SiteHeader } from "@/components/site-header";
 import Link from "next/link";
@@ -27,7 +28,8 @@ const delivery = [
   "Investor readiness",
 ];
 
-export default function Check2GoPage() {
+export default async function Check2GoPage() {
+  const editorial = await publishedCaseStudy("check2go");
   return (
     <main className="min-h-screen">
       <div className="page-shell route-page">
@@ -37,10 +39,10 @@ export default function Check2GoPage() {
           <section className="grid gap-10 border-b border-border py-16 lg:grid-cols-[1.25fr_0.75fr] lg:py-24">
             <div>
               <p className="font-mono text-xs uppercase tracking-[0.18em] text-accent">Project №2 · TravelTech · USA</p>
-              <h1 className="mt-5 font-display text-6xl font-medium leading-[0.92] tracking-[-0.05em] sm:text-8xl lg:text-9xl">Check2Go</h1>
+              <h1 className="mt-5 font-display text-6xl font-medium leading-[0.92] tracking-[-0.05em] sm:text-8xl lg:text-9xl">{editorial?.title ?? <> Check2Go </>}</h1>
             </div>
             <div className="flex flex-col justify-end gap-6">
-              <p className="max-w-xl text-xl leading-relaxed text-muted-foreground">A travel startup led end to end—from the first idea to a working alpha and investment preparation.</p>
+              <p className="max-w-xl text-xl leading-relaxed text-muted-foreground">{editorial?.summary ?? 'A travel startup led end to end—from the first idea to a working alpha and investment preparation.'}</p>
               <div className="grid grid-cols-2 gap-4 border-t border-border pt-5 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
                 <span>Product Lead<br /><strong className="mt-1 block font-normal text-foreground">Project Owner</strong></span>
                 <span>Stage<br /><strong className="mt-1 block font-normal text-foreground">Idea → Alpha</strong></span>
@@ -104,6 +106,7 @@ export default function Check2GoPage() {
           <section className="py-20 text-center sm:py-28">
             <p className="mx-auto max-w-5xl font-display text-4xl font-medium leading-tight tracking-[-0.035em] sm:text-6xl">From a blank page to a product ready to be tested, pitched, and scaled.<br /><span className="text-accent">That was the job.</span></p>
           </section>
+          {editorial?.body && <section className="border-t border-border py-14 whitespace-pre-wrap"><h2 className="font-display text-2xl">Case study update</h2><p>{editorial.body}</p></section>}
         </article>
       </div>
     </main>

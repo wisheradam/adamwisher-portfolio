@@ -1,7 +1,7 @@
 import "server-only";
 import type { Metadata } from "next";
 import { store, type Row } from "@/lib/admin/db";
-import { publishedRows } from "@/lib/admin/publication";
+import { publishedCaseStudy,publishedRows } from "@/lib/admin/publication";
 import { publicFlag } from "@/lib/admin/public-flags";
 import { publicSeo } from "@/lib/admin/public-seo";
 import { STATIC_PAGES, NOINDEX } from "./site";
@@ -19,7 +19,12 @@ const appsPage:PublicPage={path:'/apps',title:'Apps & Tools — Adam Wisher',des
 // override cannot turn a private, missing or unpublished entity into a page.
 export async function resolvePublicPage(path:string):Promise<PublicPage|null>{
  if(path.length>400||(path!=='/'&&!/^\/[a-z0-9-]+(?:\/[a-z0-9-]+)*$/.test(path)))return null;
- if(Object.hasOwn(STATIC_PAGES,path))return {path,...STATIC_PAGES[path]};
+ if(Object.hasOwn(STATIC_PAGES,path)){
+  const baseline={path,...STATIC_PAGES[path]};
+  if(!path.startsWith('/work/'))return baseline;
+  const editorial=await publishedCaseStudy(path.slice('/work/'.length));
+  return editorial?{...baseline,title:`${editorial.title} — Adam Wisher`,description:String(editorial.summary),modified:String(editorial.updated_at)}:baseline;
+ }
  if(path==='/apps')return await publicFlag('show_apps')?appsPage:null;
  if(path==='/history'){
   if(process.env.PUBLIC_CONTENT_SOURCE!=='database'||!await publicFlag('show_history'))return null;

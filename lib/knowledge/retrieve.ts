@@ -36,10 +36,10 @@ function fields(record: KnowledgeRecord) {
   };
 }
 
-export function retrieveKnowledge(query: string, options: { limit?: number; categories?: KnowledgeCategory[] } = {}): RetrievedRecord[] {
+export function retrieveKnowledge(query: string, options: { limit?: number; categories?: KnowledgeCategory[]; additional?:readonly KnowledgeRecord[] } = {}): RetrievedRecord[] {
   const terms = queryTerms(query);
   if (!terms.length) return [];
-  return knowledgeBase
+  return [...knowledgeBase,...(options.additional??[]).filter(record=>record.public)]
     .filter((record) => !options.categories || options.categories.includes(record.category))
     .map((record) => {
       const text = fields(record);

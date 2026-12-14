@@ -15,17 +15,18 @@ Scope is Draft PR #24 at `a62eec96671cc20a6ceb7a070b095a6c4db86d2c` plus this st
 | Media | Implemented | List/search, upload, private download, metadata update, replacement and deletion. Reference checks protect working and published assets. S3 mode uses versioned objects; preview delivery supports approved types and up to 4 MiB. | Admin and attachment Playwright; media storage and Admin data integration |
 | SEO | Implemented | Edit/search/delete per-path metadata with optional media. Public metadata and sitemap still depend on managed source and eligible routes; overrides do not grant publication. | SEO Playwright and HTTP integration |
 | Redirects and Feature Flags | Implemented | Super Admin manages audited rules and flags. Runtime is gated by source configuration and redirects require their explicit switch; protected paths remain excluded. | Admin Playwright, SEO and security integration |
-| Settings | Implemented for account settings | Authenticated users can change their own password. Session revocation and audit are handled in the transaction. | Admin security integration |
-| Knowledge / Ask Adam | Partial | Import and reconcile supported factual records, then edit those via Experience, Education or Certifications. Public selection is source-fingerprint-gated. The Ask Adam Admin page links to these editors and reports the public factual-source mode. The retrieval corpus still has no dedicated editor. | Knowledge integration, learning lifecycle and public flag coverage |
-| Users | Implemented | Super Admin creates users, changes roles and active state; session revocation follows privilege changes and the last active Super Admin is protected. Invitation and forced password setup have no approved workflow. | Admin security integration and Admin Playwright |
+| Settings | Implemented for account settings | Change password or sign out all Admin sessions. Session revocation and audit are handled in the transaction. | Admin security integration |
+| Knowledge / Ask Adam | Implemented for new managed entries | Dedicated editor for public evidence-backed facts with Draft, Preview, Publish, Unpublish and revision restore. Managed entries enrich the source-controlled corpus only with separate source-matched runtime activation. | Editorial Playwright |
+| Case Studies | Implemented for editorial overlays | Edit the headline, introductory summary and supplementary narrative for the six existing case studies. Original detailed sections and visuals remain source controlled. Publish overlays at the original URL, and unpublish to restore the baseline. | Editorial Playwright |
+| Users | Implemented | Super Admin creates users, changes roles and active state; explicit session revocation is available and privilege changes also revoke sessions and the last active Super Admin is protected. Invitation and forced password setup have no approved workflow. | Admin security integration and Admin Playwright |
 | Audit Log | Implemented | Super Admin reads recent events; editors and readers are denied. Existing write paths record content and publication mutations. The audit stream is not a revision repository. | Admin security integration and publication runtime |
 | Messages | Missing | Reserved navigation and no approved inbox workflow. Public Contact is separate. | Admin route and module registry inspection |
-| Prior revision restoration | Implemented for seven snapshot-backed modules | Browse retained publication timestamps, restore as Draft with a concurrency check, and keep the approved public snapshot unchanged. Historical references prevent Media Library deletion or replacement. | Publishing Playwright; migration and media suites |
+| Prior revision restoration | Implemented for nine snapshot-backed modules | Browse retained publication timestamps, restore as Draft with a concurrency check, and keep the approved public snapshot unchanged. Historical references prevent Media Library deletion or replacement. | Publishing Playwright; migration and media suites |
 | Admin MFA | Implemented with staged role enforcement | Admin TOTP enrollment, recovery with a saved code and password, session revocation on enrollment or recovery, replay prevention, and audited MFA events. Role policy is runtime configuration. AWS operator MFA is separate. | MFA Playwright and Admin security integration |
 
 ## Publication and access
 
-Super Admin can publish, withdraw, archive and soft-delete. Editors can write working records and use authorized previews; read-only users cannot mutate or open draft previews. The seven snapshot modules preserve the last approved public version while working edits continue. Unpublish removes the snapshot and retains the working row. SEO and flag/redirect settings use their own runtime switches. Managed Projects use snapshots and their protected catalog has a separate access boundary. Publishing attachments requires an eligible public publication and matching source configuration.
+Super Admin can publish, withdraw, archive and soft-delete. Editors can write working records and use authorized previews; read-only users cannot mutate or open draft previews. Snapshot-backed modules preserve the last approved public version while working edits continue. Unpublish removes the snapshot and retains the working row. SEO and flag/redirect settings use their own runtime switches. Managed Projects use snapshots and their protected catalog has a separate access boundary. Publishing attachments requires an eligible public publication and matching source configuration.
 
 Private previews cover Projects, Apps, Experience, Education, Certifications, Releases, and Timeline. The five structured previews render saved working fields and private media links for authorized reviewers. Public pages continue to use approved snapshots. Runtime test evidence must be read at the exact stacked commit.
 
@@ -33,7 +34,7 @@ Private previews cover Projects, Apps, Experience, Education, Certifications, Re
 
 - Choose production MFA rollout roles and approve secret custody and recovery procedures.
 - Decide whether to add historical content comparison, draft versioning, or a retention and pruning policy for published history.
-- Decide whether to add the editor acceptance criteria for Knowledge management and editing source-controlled case studies in Stage 5. Messages Inbox remains a separate decision.
+- Approve any broader case-study section editing, migration of original retrieval records into the managed editor, and runtime activation after hosted acceptance. Messages Inbox remains a separate decision.
 
 ## MFA and revision operations
 
@@ -61,3 +62,19 @@ as Draft. This can replace a working draft. Publication requires a separate Supe
 action. Soft deletion retains history, while the editor requires an active record to
 restore it. Media remains subject to current public eligibility. Do not prune assets or
 object versions referenced by history when reconciling backups and storage.
+
+
+## Stage 5 editorial boundaries
+
+Migration 010 seeds the six existing case-study headline and introduction pairs as
+working records. Keep original URLs, detailed sections, visuals and protected
+catalog access. The owner must review existing confidentiality constraints before
+publishing an overlay. Unpublish withdraws the managed edit and exposes the original
+case study at its established route.
+
+The Knowledge Editor manages supplemental public facts. Publishing requires a
+public evidence URL, an evidence label and explicit reviewer attestation. Public
+retrieval selects only approved snapshots when both `PUBLIC_MANAGED_KNOWLEDGE=1`
+and the source fingerprint match. Keep that setting disabled until hosted
+acceptance. Source-controlled facts and protected material preserve their separate
+paths. Evidence approval is manual. The runtime does not fetch evidence URLs.

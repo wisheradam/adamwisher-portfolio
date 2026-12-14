@@ -1,3 +1,4 @@
+import { publishedCaseStudy } from "@/lib/admin/publication";
 import { metadataForPath } from "@/lib/seo/public-pages";
 import { SiteHeader } from "@/components/site-header";
 import Link from "next/link";
@@ -76,7 +77,8 @@ const responsibilities = [
   "Go-to-market, roadmap, and scaling strategy",
 ];
 
-export default function PrescriptionMedicationMarketplacePage() {
+export default async function PrescriptionMedicationMarketplacePage() {
+  const editorial = await publishedCaseStudy("prescription-medication-marketplace");
   return (
     <main className="min-h-screen">
       <div className="page-shell route-page">
@@ -88,9 +90,9 @@ export default function PrescriptionMedicationMarketplacePage() {
               <p className="font-mono text-xs uppercase tracking-[0.18em] text-accent">
                 Project №6 · Healthcare · Marketplace · NDA
               </p>
-              <h1 className="mt-5 max-w-6xl font-display text-5xl font-medium leading-[0.94] tracking-[-0.05em] sm:text-7xl lg:text-8xl">
+              <h1 className="mt-5 max-w-6xl font-display text-5xl font-medium leading-[0.94] tracking-[-0.05em] sm:text-7xl lg:text-8xl">{editorial?.title ?? <>
                 Prescription Medication Sales & Delivery in a Marketplace
-              </h1>
+               </>}</h1>
             </div>
             <div className="flex flex-col justify-end gap-6">
               <div className="rounded-lg border border-border bg-surface p-5">
@@ -99,9 +101,7 @@ export default function PrescriptionMedicationMarketplacePage() {
                   Company, marketplace, partner, and competitor names are intentionally withheld. Selected implementation details are anonymized because the project is presented under NDA/confidentiality constraints.
                 </p>
               </div>
-              <p className="max-w-xl text-xl leading-relaxed text-muted-foreground">
-                A full-cycle healthcare product concept for turning prescription search, verification, checkout, delivery, and repeat medication management into one digital journey.
-              </p>
+              <p className="max-w-xl text-xl leading-relaxed text-muted-foreground">{editorial?.summary ?? 'A full-cycle healthcare product concept for turning prescription search, verification, checkout, delivery, and repeat medication management into one digital journey.'}</p>
               <div className="grid grid-cols-2 gap-4 border-t border-border pt-5 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
                 <span>
                   Role
@@ -472,6 +472,7 @@ export default function PrescriptionMedicationMarketplacePage() {
               <span className="text-accent">Research first. Concierge MVP next. Scale only after evidence.</span>
             </p>
           </section>
+          {editorial?.body && <section className="border-t border-border py-14 whitespace-pre-wrap"><h2 className="font-display text-2xl">Case study update</h2><p>{editorial.body}</p></section>}
         </article>
       </div>
     </main>

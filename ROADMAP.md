@@ -75,7 +75,7 @@ All entries were reviewed on 29 November 2026. Each links to the applicable [pro
 | 2 | PostgreSQL and S3 portability and Neon independence | Implemented with isolated CI evidence in Draft #24. Hosted acceptance remains open. |
 | 3 | Functional completeness audit and fixes | Delivered for review in Draft #26. |
 | 4 | Admin MFA with recovery and session protection, plus revision history and restore as Draft with historical media protection | Implemented and [verified in exact-SHA CI](https://github.com/wisheradam/adamwisher-portfolio/actions/runs/49166425668). Production MFA rollout is pending. |
-| 5 | Complete the CMS with Project Draft/Published parity, editable case studies, Ask Adam knowledge management, private rendered previews, and remaining Dashboard, Users, and Settings workflows | In development. Begin with private rendered previews and preserve current public content and access boundaries. |
+| 5 | Complete the CMS with Project Draft/Published parity, editable case studies, Ask Adam knowledge management, private rendered previews, and remaining Dashboard, Users, and Settings workflows | Implemented in Draft #26 for local and CI review. Case-study editorial overlays preserve existing layouts and routes. Managed knowledge retrieval remains gated for hosted acceptance. |
 | 6 | Permanent PostgreSQL and S3, independent backup and verified restore, source reconciliation, and minimal isolated hosted acceptance | Hosted validation and provisioning approvals remain open. The cancelled 24-hour rehearsal stays closed under this roadmap. |
 | 7 | Separately authorized production release, migration or bootstrap, cutover, and owner acceptance | Pending. Start the public redesign after owner acceptance. |
 

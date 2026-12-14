@@ -1,3 +1,4 @@
+import { publishedCaseStudy } from "@/lib/admin/publication";
 import { metadataForPath } from "@/lib/seo/public-pages";
 import { SiteHeader } from "@/components/site-header";
 import Link from "next/link";
@@ -18,7 +19,8 @@ const connectedSystems = [
 
 const lifecycle = ["R&D", "Product", "Manufacturing", "Inventory", "Sales", "Delivery", "Service", "Feedback"];
 
-export default function SingleSourceOfTruthPage() {
+export default async function SingleSourceOfTruthPage() {
+  const editorial = await publishedCaseStudy("single-source-of-truth");
   return (
     <main className="min-h-screen">
       <div className="page-shell route-page">
@@ -28,14 +30,12 @@ export default function SingleSourceOfTruthPage() {
           <section className="grid gap-10 border-b border-border py-16 lg:grid-cols-[1.25fr_0.75fr] lg:py-24">
             <div>
               <p className="font-mono text-xs uppercase tracking-[0.18em] text-accent">Enterprise systems · Product data</p>
-              <h1 className="mt-5 max-w-4xl font-display text-5xl font-medium leading-[0.95] tracking-[-0.04em] sm:text-7xl lg:text-8xl">
+              <h1 className="mt-5 max-w-4xl font-display text-5xl font-medium leading-[0.95] tracking-[-0.04em] sm:text-7xl lg:text-8xl">{editorial?.title ?? <>
                 Single Source<br />of Truth
-              </h1>
+               </>}</h1>
             </div>
             <div className="flex items-end">
-              <p className="max-w-xl text-lg leading-relaxed text-muted-foreground">
-                A company-wide synchronization initiative connecting product, sales, manufacturing, logistics, and engineering data into one unified ecosystem.
-              </p>
+              <p className="max-w-xl text-lg leading-relaxed text-muted-foreground">{editorial?.summary ?? 'A company-wide synchronization initiative connecting product, sales, manufacturing, logistics, and engineering data into one unified ecosystem.'}</p>
             </div>
           </section>
 
@@ -83,6 +83,7 @@ export default function SingleSourceOfTruthPage() {
               One product. One data model.<br /><span className="text-accent">One source of truth.</span>
             </p>
           </section>
+          {editorial?.body && <section className="border-t border-border py-14 whitespace-pre-wrap"><h2 className="font-display text-2xl">Case study update</h2><p>{editorial.body}</p></section>}
         </article>
       </div>
     </main>

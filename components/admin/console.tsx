@@ -39,6 +39,7 @@ export function Console({section,role}:{section:string;role:AdminRole}) {
     finally{setBusy(false);}
   }
   if(section==="content")return <section className="admin-card"><h1>Content</h1><ul>
+    <li><Link href="/admin/case-studies">Case Studies</Link></li>
     <li><Link href="/admin/projects">Projects</Link></li>
     <li><Link href="/admin/apps">Apps &amp; Tools</Link></li>
     <li><Link href="/admin/experience">Experience</Link></li>

@@ -1,3 +1,4 @@
+import { publishedCaseStudy } from "@/lib/admin/publication";
 import { metadataForPath } from "@/lib/seo/public-pages";
 import { SiteHeader } from "@/components/site-header";
 import Link from "next/link";
@@ -26,7 +27,8 @@ const outcomes = [
   "A repeatable publishing and review process",
 ];
 
-export default function InnovaKnowledgeBasePage() {
+export default async function InnovaKnowledgeBasePage() {
+  const editorial = await publishedCaseStudy("innova-knowledge-base");
   return (
     <main className="min-h-screen">
       <div className="page-shell route-page">
@@ -36,10 +38,10 @@ export default function InnovaKnowledgeBasePage() {
           <section className="grid gap-10 border-b border-border py-16 lg:grid-cols-[1.25fr_0.75fr] lg:py-24">
             <div>
               <p className="font-mono text-xs uppercase tracking-[0.18em] text-accent">Project №3 · INNOVA · Knowledge Operations</p>
-              <h1 className="mt-5 max-w-5xl font-display text-5xl font-medium leading-[0.94] tracking-[-0.05em] sm:text-7xl lg:text-8xl">Knowledge & Training Ecosystem</h1>
+              <h1 className="mt-5 max-w-5xl font-display text-5xl font-medium leading-[0.94] tracking-[-0.05em] sm:text-7xl lg:text-8xl">{editorial?.title ?? <> Knowledge & Training Ecosystem </>}</h1>
             </div>
             <div className="flex flex-col justify-end gap-6">
-              <p className="max-w-xl text-xl leading-relaxed text-muted-foreground">A governed knowledge system connecting product truth, support, training, certification, and company-wide operating standards.</p>
+              <p className="max-w-xl text-xl leading-relaxed text-muted-foreground">{editorial?.summary ?? 'A governed knowledge system connecting product truth, support, training, certification, and company-wide operating standards.'}</p>
               <div className="grid grid-cols-2 gap-4 border-t border-border pt-5 font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
                 <span>Role<br /><strong className="mt-1 block font-normal text-foreground">Product Lead</strong></span>
                 <span>Scope<br /><strong className="mt-1 block font-normal text-foreground">Company-wide</strong></span>
@@ -114,6 +116,7 @@ export default function InnovaKnowledgeBasePage() {
           <section className="py-20 text-center sm:py-28">
             <p className="mx-auto max-w-5xl font-display text-4xl font-medium leading-tight tracking-[-0.035em] sm:text-6xl">One trusted knowledge core.<br /><span className="text-accent">Every audience. Every workflow.</span></p>
           </section>
+          {editorial?.body && <section className="border-t border-border py-14 whitespace-pre-wrap"><h2 className="font-display text-2xl">Case study update</h2><p>{editorial.body}</p></section>}
         </article>
       </div>
     </main>

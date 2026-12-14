@@ -5,7 +5,7 @@ import { AdminNav } from "@/components/admin/nav";
 import { KnowledgePanel } from "@/components/admin/knowledge-panel";
 import { Console } from "@/components/admin/console";
 import "../admin.css";
-const sections=["content","projects","apps","experience","education","certifications","timeline","releases","ask-adam","messages","media","seo","redirects","feature-flags","users","audit-log","settings"];
+const sections=["content","case-studies","knowledge","projects","apps","experience","education","certifications","timeline","releases","ask-adam","messages","media","seo","redirects","feature-flags","users","audit-log","settings"];
 export const dynamic="force-dynamic";
 export default async function Section({params}:{params:Promise<{section:string}>}) {
   const user=await adminUser();if(!user)redirect("/admin/login");

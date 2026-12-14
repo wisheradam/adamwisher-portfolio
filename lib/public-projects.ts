@@ -18,6 +18,8 @@ export async function publicProjects():Promise<PublicProject[]>{
  // without a database. Working bodies, private uploads and workspace URLs
  // never cross this server boundary into client props or HTML.
  if(process.env.PUBLIC_CONTENT_SOURCE!=='database')return projects;
+ const editorial=await publishedRows('case_studies');
+ for(const project of projects){const row=editorial.find(row=>project.href===`/work/${row.id}`);if(row){project.title=String(row.title);project.summary=String(row.summary);}}
  const rows=(await publishedRows('projects')).sort((a,b)=>Number(a.sort_order)-Number(b.sort_order)||String(a.slug).localeCompare(String(b.slug)));
  const paths=new Set(projects.map(project=>project.href));
  for(const row of rows){
