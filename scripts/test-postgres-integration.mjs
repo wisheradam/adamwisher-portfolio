@@ -13,8 +13,8 @@ const migrations=readdirSync('lib/admin/migrations').sort().map(f=>({version:f.s
 let n=0;const eq=(a,b)=>{assert.deepEqual(a,b);n++;};
 try{
  await base.query(`CREATE SCHEMA "${schema}"`);
- eq((await migrate(store,migrations)).applied.length,8);
- eq((await migrate(store,migrations)).skipped.length,8);
+ eq((await migrate(store,migrations)).applied.length,9);
+ eq((await migrate(store,migrations)).skipped.length,9);
  await store.query("INSERT INTO projects(id,slug,title,created_at,updated_at,updated_by) VALUES($1,$2,$3,$4,$4,$5)",['retained','retained','Draft',new Date().toISOString(),'fixture']);
  await assert.rejects(store.transaction(async q=>{await q("UPDATE projects SET title='lost' WHERE id='retained'");await q("INSERT INTO missing_relation VALUES(1)");}));n++;
  eq((await store.query("SELECT title FROM projects WHERE id='retained'"))[0].title,'Draft');

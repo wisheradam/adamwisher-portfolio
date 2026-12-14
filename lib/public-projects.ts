@@ -1,6 +1,6 @@
 import "server-only";
 import { PUBLIC_CASE_STUDIES } from "@/data/public-projects";
-import { store } from "@/lib/admin/db";
+import { publishedRows } from "@/lib/admin/publication";
 
 export type PublicMaterial={name:string;meta:string;href:string;image?:string};
 export type PublicProject={title:string;summary:string;category:string;role:string;href:string;image:string;darkImage?:string;files:PublicMaterial[]};
@@ -18,7 +18,7 @@ export async function publicProjects():Promise<PublicProject[]>{
  // without a database. Working bodies, private uploads and workspace URLs
  // never cross this server boundary into client props or HTML.
  if(process.env.PUBLIC_CONTENT_SOURCE!=='database')return projects;
- const rows=await store.query("SELECT slug,title,summary,category,role FROM projects WHERE status='PUBLISHED' AND visibility='PUBLIC' AND deleted_at IS NULL ORDER BY sort_order ASC,slug ASC");
+ const rows=(await publishedRows('projects')).sort((a,b)=>Number(a.sort_order)-Number(b.sort_order)||String(a.slug).localeCompare(String(b.slug)));
  const paths=new Set(projects.map(project=>project.href));
  for(const row of rows){
   if(typeof row.slug!=='string'||!String(row.title??'').trim()||!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(row.slug))continue;

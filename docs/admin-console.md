@@ -127,8 +127,7 @@ the repository checks it under row lock and rejects stale edits with 409. Legacy
 partial API writes without a token retain their previous compatibility policy.
 SUPER_ADMIN can edit, publish and unpublish; EDITOR can save working changes but
 cannot promote/remove snapshots; READ_ONLY cannot mutate. Server handlers enforce
-permissions regardless of button visibility. Existing Project behavior is outside
-this six-module migration and is preserved.
+permissions regardless of button visibility. At the original six-module checkpoint, Projects retained their live-row workflow. Stage 5 replaces that workflow for managed Projects.
 
 Experience, Education and Certifications retain fingerprint-gated static fallback.
 Apps, App metadata, changelogs and History consume snapshots. Releases/Timeline
@@ -147,7 +146,7 @@ Import reruns never resnapshot an existing Admin-edited or unpublished row. The
 exist only in disposable test databases and browser fixtures, with cleanup.
 
 Validation commands: `node scripts/test-admin-publication.mjs` (migration),
-`node scripts/test-publication-runtime.mjs` (six-module isolation/rollback),
+`node scripts/test-publication-runtime.mjs` (snapshot isolation/rollback),
 `npm run test:admin-data`, `npm run test:admin-knowledge`,
 `npm run test:admin-security`, `npm run lint`, `npm run typecheck`,
 `npm run build`, and `npm run test:e2e`.
@@ -174,8 +173,28 @@ v2 Draft exists, confirming static content remains authoritative.
 The public route eligibility resolver now supplies canonical/social metadata,
 robots and sitemap discovery for source-controlled pages and eligible managed
 Apps, Releases, History and legacy Projects. Published snapshots remain the source
-for all six-module content; Draft edits do not change public metadata or images.
+for snapshot-backed content; Draft edits do not change public metadata or images.
 The existing SEO form now starts with index/follow controls matching their saved
 defaults. See [SEO policy, cache behavior and acceptance](seo.md) for the actual
 route matrix, generated PNG implementation, cutover rules and test commands.
 No production migration, data change or Auto Build change is part of this work.
+
+
+## Admin Console 1.0 — Project Draft and Published stages
+
+Migration 009 takes the current non-deleted legacy Published Project, retaining
+its ID, slug, metadata and attachment references in the approved snapshot and
+first history entry. Existing Draft, Review, Archived and deleted Projects do
+not gain a publication. Apply the migration before the new application.
+The original six source-controlled case-study routes and the separate protected
+Projects catalog keep their URLs and access rules.
+
+Editors and Super Admins can save working drafts, preview saved changes and
+restore a retained publication as Draft. Only Super Admins can Publish,
+Unpublish or soft-delete. Publish uses the saved record. Save Draft and restore
+leave the current public body, SEO, attachment ordering and related record
+eligibility unchanged. Unpublish removes the snapshot, retains the draft and
+history, and hides that Project and any Release or Timeline entry requiring it.
+Retained attachment references prevent physical asset replacement or removal.
+Existing clients that sent Draft to withdraw a Project must send Archived.
+Remaining runtime acceptance and any production migration require separate approval.

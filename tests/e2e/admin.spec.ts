@@ -59,11 +59,30 @@ test("project draft, edit, preview, publish, search, unpublish and soft delete",
   await page.getByRole("button",{name:"Edit"}).click();await expect(form.getByLabel("Full description")).toHaveValue("Initial body");
   await form.getByLabel("Summary").fill("Edited summary");await form.getByRole("button",{name:"Save draft"}).click();
   await page.getByRole("link",{name:"Preview"}).click();await expect(page.getByText("Edited summary")).toBeVisible();
-  await page.goBack();await page.getByLabel("Search").fill(projectSlug);await page.getByRole("button",{name:"Edit"}).click();
-  page.once("dialog",dialog=>dialog.accept());await form.getByLabel("Status").selectOption("PUBLISHED");await form.getByRole("button",{name:"Publish"}).click();
-  await expect(page.getByRole("cell",{name:"PUBLISHED"})).toBeVisible();
+  await page.goBack();await page.getByLabel("Search").fill(projectSlug);
+  const row=page.locator("tbody tr").filter({hasText:projectSlug});
+  await row.getByRole("button",{name:"Publish",exact:true}).click();
+  await expect(row.getByRole("cell",{name:"Published",exact:true})).toBeVisible();
   const publicPage=await request.get(`/work/${projectSlug}`);expect(publicPage.status()).toBe(200);expect(await publicPage.text()).toContain("Edited summary");
-  await page.locator("tbody tr").filter({hasText:projectSlug}).getByRole("button",{name:"Edit"}).click();await form.getByLabel("Status").selectOption("DRAFT");await form.getByRole("button",{name:"Save draft"}).click();
+  await row.getByRole("button",{name:"Edit"}).click();
+  await form.getByLabel("Summary").fill("Unapproved working summary");
+  await form.getByRole("button",{name:"Save draft"}).click();
+  await expect(row).toContainText("Published with unpublished changes");
+  const afterDraft=await (await request.get(`/work/${projectSlug}`)).text();
+  expect(afterDraft).toContain("Edited summary");expect(afterDraft).not.toContain("Unapproved working summary");
+  await row.getByRole("button",{name:"Publish",exact:true}).click();
+  await expect(row.getByRole("cell",{name:"Published",exact:true})).toBeVisible();
+  await row.getByRole("button",{name:"Revision history"}).click();
+  await expect(row.getByRole("button",{name:"Restore as Draft"})).toHaveCount(2);
+  page.once("dialog",dialog=>dialog.accept());
+  await row.getByRole("button",{name:"Restore as Draft"}).last().click();
+  await expect(row).toContainText("Restored as Draft");
+  await row.getByRole("button",{name:"Edit"}).click();
+  await expect(form.getByLabel("Summary")).toHaveValue("Edited summary");
+  await form.getByRole("button",{name:"Cancel"}).click();
+  expect(await (await request.get(`/work/${projectSlug}`)).text()).toContain("Unapproved working summary");
+  await row.getByRole("button",{name:"Unpublish",exact:true}).click();
+  await expect(row.getByRole("cell",{name:"Unpublished",exact:true})).toBeVisible();
   expect((await request.get(`/work/${projectSlug}`)).status()).toBe(404);
   const rows=await page.request.get("/api/admin/records/projects?q="+projectSlug);const record=(await rows.json()).records[0];
   expect((await page.request.delete(`/api/admin/records/projects/${record.id}`,{headers:{Origin:new URL(page.url()).origin}})).status()).toBe(204);
@@ -120,11 +139,13 @@ test("Super Admin manages roles; Editor and Read Only API restrictions persist",
   expect(published.status()).toBe(200);
   await editorPage.getByLabel("Search").fill(`editor-${tag}`);
   const publishedRow = editorPage.getByRole("row").filter({hasText:`editor-${tag}`});
-  await expect(publishedRow.getByText("PUBLISHED")).toBeVisible();
-  await expect(publishedRow.getByRole("button",{name:"Edit"})).toHaveCount(0);
+  await expect(publishedRow.getByRole("cell",{name:"Published",exact:true})).toBeVisible();
+  await expect(publishedRow.getByRole("button",{name:"Edit"})).toBeVisible();
   await expect(publishedRow.getByRole("button",{name:"Delete"})).toHaveCount(0);
   await expect(publishedRow.getByRole("link",{name:"Preview"})).toBeVisible();
   expect((await editorPage.request.delete(`/api/admin/records/projects/${project.id}`,{headers:{Origin:origin}})).status()).toBe(403);
+  expect((await editorPage.request.patch(`/api/admin/records/projects/${project.id}`,{headers:{Origin:origin},data:{title:"Editor working revision",status:"DRAFT"}})).status()).toBe(200);
+  expect((await editorPage.request.patch(`/api/admin/records/projects/${project.id}`,{headers:{Origin:origin},data:{status:"ARCHIVED"}})).status()).toBe(403);
   const readerContext=await browser.newContext(),readerPage=await readerContext.newPage();await readerPage.goto("/admin/login");await readerPage.getByLabel("Email").fill(reader.email);await readerPage.getByLabel("Password").fill(reader.pass);await readerPage.getByRole("button",{name:"Sign in"}).click();await expect(readerPage).toHaveURL(/\/admin$/);
   await readerPage.goto("/admin/projects");await expect(readerPage.getByRole("button",{name:"New project"})).toHaveCount(0);
   expect((await readerPage.request.post("/api/admin/records/projects",{headers:{Origin:origin},data:{slug:`reader-${tag}`,title:"Denied"}})).status()).toBe(403);
@@ -218,6 +239,12 @@ test("Content links to managed modules and owners can delete Projects and Apps f
   for (const [label, route] of [["Projects","projects"],["Apps & Tools","apps"],["Experience","experience"],["Education","education"],["Certifications","certifications"],["Releases","releases"],["Timeline","timeline"]]) {
     await expect(page.getByRole("main").getByRole("list").getByRole("link", {name:label})).toHaveAttribute("href", `/admin/${route}`);
   }
+
+  await page.goto("/admin/ask-adam");
+  await expect(page.getByRole("heading",{name:"Ask Adam knowledge"})).toBeVisible();
+  await expect(page.getByRole("link",{name:"Experience records"})).toHaveAttribute("href","/admin/experience");
+  await expect(page.getByRole("link",{name:"Education records"})).toHaveAttribute("href","/admin/education");
+  await expect(page.getByRole("link",{name:"Certification and course records"})).toHaveAttribute("href","/admin/certifications");
 
   const origin = new URL(page.url()).origin;
   for (const [kind, section] of [["projects","projects"],["products","apps"]]) {

@@ -14,5 +14,18 @@ try{
  assert.equal(JSON.parse((await snapshot()).payload).title,'Legacy approved title');await db.exec(sql);assert.equal(JSON.parse((await snapshot()).payload).title,'Legacy approved title');
  await db.query("DELETE FROM publication_snapshots WHERE entity_id='legacy'");await db.query("UPDATE certifications SET status='PUBLISHED' WHERE id='legacy'");await db.exec(sql);assert.equal(await snapshot(),undefined,'Migration rerun must not resurrect an unpublished snapshot');
  assert.equal((await db.query("SELECT title FROM certifications WHERE id='legacy'")).rows[0].title,'Unpublished edit');
+ await db.exec(readFileSync(dir+'007_publication_history.sql','utf8'));
+ await db.query("INSERT INTO projects(id,slug,title,status,visibility,created_at,updated_at,updated_by) VALUES ('legacy-project','legacy-project','Public Project','PUBLISHED','PUBLIC',$1,$1,'actor'), ('legacy-draft','legacy-draft','Private Draft','DRAFT','PRIVATE',$1,$1,'actor')",[now]);
+ const projectMigration=readFileSync(dir+'009_project_publications.sql','utf8');
+ await db.exec(projectMigration);
+ const projectRows=async table=>(await db.query(`SELECT entity_id,payload FROM ${table} WHERE entity_type='projects'`)).rows;
+ assert.deepEqual((await projectRows('publication_snapshots')).map(row=>row.entity_id),['legacy-project']);
+ assert.equal(JSON.parse((await projectRows('publication_history'))[0].payload).title,'Public Project');
+ await db.query("INSERT INTO admin_schema_migrations(version) VALUES('009_project_publications')");
+ await db.query("DELETE FROM publication_snapshots WHERE entity_type='projects'");
+ await db.exec(projectMigration);
+ assert.equal((await projectRows('publication_snapshots')).length,0);
+ assert.equal((await projectRows('publication_history')).length,1);
+ console.log('Project migration: 4 assertions passed (legacy ID, history, draft exclusion, and no resurrection).');
  console.log('Publication migration: 5 assertions passed (legacy preservation, working isolation, rerun, no resurrection, working retention)');
 }finally{await db.close();}

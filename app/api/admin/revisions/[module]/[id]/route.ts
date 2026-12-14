@@ -4,7 +4,7 @@ import { store } from "@/lib/admin/db";
 import { isModule, modules } from "@/lib/admin/module-config";
 import { hasPublication } from "@/lib/admin/publication";
 import { getModule, writeModule } from "@/lib/admin/module-records";
-import { get, validate, write } from "@/lib/admin/records";
+import { get, validate, write, type Kind } from "@/lib/admin/records";
 import { parseAttachmentIds } from "@/lib/admin/attachment-ids";
 
 type Context = { params: Promise<{module:string; id:string}> };
@@ -12,15 +12,16 @@ const notFound = () => NextResponse.json({error:"Not found"},{status:404});
 
 async function target(context:Context) {
   const {module,id} = await context.params;
-  if (module === "apps") {
-    const record = await get("products",id);
-    return record ? {table:"products" as const, id, record, module:null} : null;
+  if (module === "apps" || module === "projects") {
+    const table:Kind = module === "apps" ? "products" : "projects";
+    const record = await get(table,id);
+    return record ? {table, id, record, module:null, kind:table} : null;
   }
   if (!isModule(module)) return null;
   const {table} = modules[module];
   if (!hasPublication(table)) return null;
   const record = await getModule(module,id);
-  return record ? {table,id,record,module} : null;
+  return record ? {table,id,record,module,kind:null} : null;
 }
 
 export async function GET(request:Request, context:Context) {
@@ -56,11 +57,11 @@ export async function POST(request:Request, context:Context) {
     ))[0];
     if (!revision) return notFound();
     const restored = {...JSON.parse(String(revision.payload)),status:"DRAFT",updated_at:input.updated_at};
-    if (entity.module) {
+    if (entity.kind === null) {
       await writeModule(entity.module,restored,actor.id,entity.id,input.revision);
     } else {
-      const data = validate("products",{...restored,attachment_ids:parseAttachmentIds(restored.attachment_ids)});
-      await write("products",{...data,updated_at:input.updated_at},actor.id,entity.id,false,input.revision);
+      const data = validate(entity.kind,{...restored,attachment_ids:parseAttachmentIds(restored.attachment_ids)});
+      await write(entity.kind,{...data,updated_at:input.updated_at},actor.id,entity.id,false,input.revision);
     }
     return NextResponse.json({ok:true});
   } catch (error) {

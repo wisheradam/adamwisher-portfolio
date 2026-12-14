@@ -91,8 +91,8 @@ try{
  assert.equal((await setAttachment(editorHeaders,{attachment_ids:[asset.id]})).status,200);
  assert.equal((await req('/api/media/'+asset.id)).status,404);
  assert.equal((await setAttachment(ownerHeaders,{status:'PUBLISHED',visibility:'PUBLIC'})).status,200);
- assert.equal((await setAttachment(editorHeaders,{attachment_ids:[]})).status,403);
- assert.equal((await setAttachment(ownerHeaders,{status:'DRAFT',attachment_ids:[]})).status,200);
+ assert.equal((await setAttachment(editorHeaders,{status:"DRAFT",attachment_ids:[]})).status,200);
+ assert.equal((await setAttachment(ownerHeaders,{status:'ARCHIVED'})).status,200);
  const editMedia=await req(`/api/admin/media/${asset.id}`,{method:'PATCH',headers:editorHeaders,body:JSON.stringify({alt_text:'Single pixel'})});assert.equal(editMedia.status,200);
  const reference=await req('/api/admin/modules/experience',{method:'POST',headers:editorHeaders,body:JSON.stringify({company:'Media Company',title:'Media Role',company_logo_media_id:asset.id})});assert.equal(reference.status,201,await reference.clone().text());
  assert.equal((await req(`/api/admin/media/${asset.id}`,{method:'DELETE',headers:ownerHeaders})).status,409);

@@ -18,7 +18,7 @@ Follow Project Instructions and AGENTS.md over this skill; preserve task authori
 - `scripts/admin-migrate.mjs` replays SQL and splits on semicolons: design migrations to be rerunnable and parser-compatible; do not assume ledger-based skipping.
 - Parameterize values; allowlist dynamic identifiers. Preserve IDs, provenance, relationships, historical data, and audit records.
 - Use `store.transaction` for working writes, snapshot promotion/removal, audit writes and related integrity checks; ensure failures roll back all effects.
-- Preserve Draft/Published isolation, parent visibility, source-matched cutover, and snapshot media references. UI updated_at conflicts are checked under row lock; tokenless legacy partial APIs retain compatibility behavior. Projects remain outside the six-module snapshot model.
+- Preserve Draft/Published isolation, parent visibility, source-matched cutover, and snapshot media references. UI updated_at conflicts are checked under row lock; tokenless legacy partial APIs retain compatibility behavior. Managed Projects use the shared snapshot model. The protected catalog uses its separate access boundary.
 - Never run migrations against production or modify production data without separate explicit authorization and backup/recovery plan.
 
 ## Verify

@@ -10,12 +10,20 @@ const data=JSON.parse(execFileSync('python3',['-c',script,path.resolve(source)],
 const db=await PGlite.create(process.env.ADMIN_DB_PATH??path.join(process.cwd(),'.data','admin-pg'));
 try{
  await db.transaction(async tx=>{
-   const present=await tx.query('SELECT version FROM admin_schema_migrations WHERE version=$1',['001_init']);
+   const present=await tx.query('SELECT version FROM admin_schema_migrations WHERE version=$1',['009_project_publications']);
    if(!present.rows.length) throw new Error('Run npm run admin:migrate first');
    for(const table of ['projects','products','audit_events']){
      for(const row of data[table]){
        const columns=Object.keys(row);const markers=columns.map((_,i)=>`$${i+1}`);
-       await tx.query(`INSERT INTO ${table} (${columns.join(',')}) VALUES (${markers.join(',')}) ON CONFLICT DO NOTHING`,Object.values(row));
+       const inserted=await tx.query(`INSERT INTO ${table} (${columns.join(',')}) VALUES (${markers.join(',')}) ON CONFLICT DO NOTHING RETURNING id`,Object.values(row));
+       if(table!=='projects'||!inserted.rows.length||row.status!=='PUBLISHED')continue;
+       await tx.query(`WITH snapshot AS (
+         INSERT INTO publication_snapshots(entity_type,entity_id,payload,published_at,published_by)
+         SELECT 'projects',id,row_to_json(p)::text,COALESCE(published_at,updated_at),updated_by FROM projects p
+         WHERE id=$1 AND deleted_at IS NULL RETURNING *
+       )
+       INSERT INTO publication_history(id,entity_type,entity_id,payload,published_at,published_by)
+       SELECT 'baseline:projects:' || entity_id,entity_type,entity_id,payload,published_at,published_by FROM snapshot`,[row.id]);
      }
    }
  });

@@ -2,7 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { store, type Query, type Row } from "./db";
 
-export const publicationTables = ['experience','education_records','certifications','products','releases','timeline_events'] as const;
+export const publicationTables = ['experience','education_records','certifications','products','releases','timeline_events','projects'] as const;
 export type PublicationTable = typeof publicationTables[number];
 export function hasPublication(table:string):table is PublicationTable{return publicationTables.includes(table as PublicationTable);}
 const content = (row:Row) => Object.fromEntries(Object.entries(row).filter(([key,value])=>!(key==="attachment_ids"&&value===null)&&!['status','published_at','updated_at','updated_by','publication_state'].includes(key)).sort(([a],[b])=>a.localeCompare(b)));
@@ -42,7 +42,7 @@ export async function publishedRows(table:PublicationTable):Promise<Row[]>{
  if(table==='releases'||table==='timeline_events'){
   const products=new Set((await publishedRows('products')).map(r=>r.id));
   const releases=table==='timeline_events'?new Set((await publishedRows('releases')).map(r=>r.id)):undefined;
-  const projects=new Set((await store.query("SELECT id FROM projects WHERE status='PUBLISHED' AND visibility='PUBLIC' AND deleted_at IS NULL")).map(r=>r.id));
+  const projects=new Set((await publishedRows('projects')).map(r=>r.id));
   rows=rows.filter(r=>(!r.product_id||products.has(r.product_id))&&(!r.project_id||projects.has(r.project_id))&&(!r.release_id||releases?.has(r.release_id)));
  }
  return rows;

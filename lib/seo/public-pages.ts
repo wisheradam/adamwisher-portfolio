@@ -30,7 +30,7 @@ export async function resolvePublicPage(path:string):Promise<PublicPage|null>{
  const [,kind,slug,changelog]=match;
  if(kind==='work'){
   if(changelog||process.env.PUBLIC_CONTENT_SOURCE!=='database')return null;
-  const row=(await store.query("SELECT slug,title,summary,seo_title,seo_description,updated_at FROM projects WHERE slug=$1 AND status='PUBLISHED' AND visibility='PUBLIC' AND deleted_at IS NULL",[slug]))[0];
+  const row=(await publishedRows('projects')).find(project=>project.slug===slug);
   return row?projectPage(row):null;
  }
  if(process.env.PUBLIC_CONTENT_SOURCE!=='database'||!await publicFlag('show_apps'))return null;
@@ -56,7 +56,7 @@ export async function sitemapPages():Promise<PublicPage[]>{
    const apps=await publishedRows('products'),releases=await publishedRows('releases');
    for(const app of apps){if(!slugPattern.test(String(app.slug)))continue;pages.push(appPage(app));const related=releases.filter(r=>r.product_id===app.id);if(related.length)pages.push(changelogPage(app,related));}
   }
-  const projects=await store.query("SELECT slug,title,summary,seo_title,seo_description,updated_at FROM projects WHERE status='PUBLISHED' AND visibility='PUBLIC' AND deleted_at IS NULL");
+  const projects=await publishedRows('projects');
   for(const project of projects)if(slugPattern.test(String(project.slug))&&!STATIC_PAGES[`/work/${project.slug}`])pages.push(projectPage(project));
   const history=await resolvePublicPage('/history');if(history)pages.push(history);
   const excluded=new Set((await store.query('SELECT path FROM seo_metadata WHERE indexable=FALSE AND deleted_at IS NULL')).map(row=>row.path));
