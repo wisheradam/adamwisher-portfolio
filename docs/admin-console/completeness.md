@@ -16,8 +16,8 @@ Scope is Draft PR #24 at `a62eec96671cc20a6ceb7a070b095a6c4db86d2c` plus this st
 | SEO | Implemented | Edit/search/delete per-path metadata with optional media. Public metadata and sitemap still depend on managed source and eligible routes; overrides do not grant publication. | SEO Playwright and HTTP integration |
 | Redirects and Feature Flags | Implemented | Super Admin manages audited rules and flags. Runtime is gated by source configuration and redirects require their explicit switch; protected paths remain excluded. | Admin Playwright, SEO and security integration |
 | Settings | Implemented for account settings | Change password or sign out all Admin sessions. Session revocation and audit are handled in the transaction. | Admin security integration |
-| Knowledge / Ask Adam | Implemented for new managed entries | Dedicated editor for public evidence-backed facts with Draft, Preview, Publish, Unpublish and revision restore. Managed entries enrich the source-controlled corpus only with separate source-matched runtime activation. | Editorial Playwright |
-| Case Studies | Implemented for editorial overlays | Edit the headline, introductory summary and supplementary narrative for the six existing case studies. Original detailed sections and visuals remain source controlled. Publish overlays at the original URL, and unpublish to restore the baseline. | Editorial Playwright |
+| Knowledge / Ask Adam | Implemented for eligible public records and new entries | Dedicated editor for public evidence-backed facts with Draft, Preview, Publish, Unpublish and revision restore. Managed entries enrich the source-controlled corpus only with separate source-matched runtime activation. | Editorial Playwright |
+| Case Studies | Implemented for editorial copy | Edit the headline, introductory summary and supplementary narrative for the six existing case studies. Detailed copy is editable in place within the established sections. Visual components and confidentiality notices remain source controlled. Publish overlays at the original URL, and unpublish to restore the baseline. | Editorial Playwright |
 | Users | Implemented | Super Admin creates users, changes roles and active state; explicit session revocation is available and privilege changes also revoke sessions and the last active Super Admin is protected. Invitation and forced password setup have no approved workflow. | Admin security integration and Admin Playwright |
 | Audit Log | Implemented | Super Admin reads recent events; editors and readers are denied. Existing write paths record content and publication mutations. The audit stream is not a revision repository. | Admin security integration and publication runtime |
 | Messages | Missing | Reserved navigation and no approved inbox workflow. Public Contact is separate. | Admin route and module registry inspection |
@@ -34,7 +34,7 @@ Private previews cover Projects, Apps, Experience, Education, Certifications, Re
 
 - Choose production MFA rollout roles and approve secret custody and recovery procedures.
 - Decide whether to add historical content comparison, draft versioning, or a retention and pruning policy for published history.
-- Approve any broader case-study section editing, migration of original retrieval records into the managed editor, and runtime activation after hosted acceptance. Messages Inbox remains a separate decision.
+- Approve runtime activation after hosted acceptance. Messages Inbox remains a separate decision.
 
 ## MFA and revision operations
 
@@ -72,9 +72,18 @@ catalog access. The owner must review existing confidentiality constraints befor
 publishing an overlay. Unpublish withdraws the managed edit and exposes the original
 case study at its established route.
 
-The Knowledge Editor manages supplemental public facts. Publishing requires a
-public evidence URL, an evidence label and explicit reviewer attestation. Public
+The Knowledge Editor manages eligible reconciled source records and supplemental public facts. Publishing requires an evidence label and explicit reviewer attestation. New facts also require a public evidence URL. Imported records retain their original verified evidence. Public
 retrieval selects only approved snapshots when both `PUBLIC_MANAGED_KNOWLEDGE=1`
 and the source fingerprint match. Keep that setting disabled until hosted
 acceptance. Source-controlled facts and protected material preserve their separate
 paths. Evidence approval is manual. The runtime does not fetch evidence URLs.
+
+
+Run `node scripts/admin-reconcile-retrieval.mjs` with an explicitly selected isolated
+PGlite database after migration and bootstrap. The command inserts eligible
+source IDs as private drafts, preserves subsequent Admin edits, and reports
+source drift without overwriting it. Published edits to imported records replace
+the existing retrieval item by ID only while the current source payload matches.
+Unpublishing an imported edit restores the approved source-controlled fact. It
+does not withdraw that baseline. With managed retrieval disabled, ranking and the
+source corpus remain as before.

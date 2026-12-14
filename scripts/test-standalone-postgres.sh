@@ -59,10 +59,10 @@ node --input-type=module - "$review/migrate" "$review/replay" <<'JS'
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const results = process.argv.slice(2).map(file => JSON.parse(readFileSync(file,'utf8').split(': ')[1]));
-assert.deepEqual(results[0].applied, ['005_publication_snapshots', '006_record_attachments', '007_publication_history', '008_admin_mfa', '009_project_publications', '010_editorial_content']);
+assert.deepEqual(results[0].applied, ['005_publication_snapshots', '006_record_attachments', '007_publication_history', '008_admin_mfa', '009_project_publications', '010_editorial_content', '011_editorial_reconciliation']);
 assert.equal(results[0].skipped.length, 4);
 assert.deepEqual(results[1].skipped, [...results[0].skipped, ...results[0].applied]);
-console.log('Legacy PostgreSQL upgrade: four pre-checksum ledger entries preserved, migrations 005–010 applied and all ten skipped on replay.');
+console.log('Legacy PostgreSQL upgrade: four pre-checksum ledger entries preserved, migrations 005–011 applied and all eleven skipped on replay.');
 JS
 node scripts/test-postgres-integration.mjs
 node scripts/test-publication-runtime.mjs
@@ -131,7 +131,7 @@ cmp "$review/source" "$review/restored"
 [[ $(sql -d synthetic_restore -c "SELECT count(*) FROM admin_sessions JOIN admin_users ON user_id=id") = 1 ]]
 [[ $(sql -d synthetic_restore -c "SELECT nextval('public.recovery_probe')") = 38 ]]
 [[ $(sql -d synthetic_restore -c "SELECT title||'/'||(payload::json->>'title') FROM experience JOIN publication_snapshots ON entity_id=id") = 'Draft v2/Public v1' ]]
-[[ $(sql -d synthetic_restore -c "SELECT count(*) FROM admin_schema_migrations WHERE length(checksum)=64") = 10 ]]
+[[ $(sql -d synthetic_restore -c "SELECT count(*) FROM admin_schema_migrations WHERE length(checksum)=64") = 11 ]]
 [[ $(sql -d synthetic_restore -c "SELECT storage_key FROM publication_snapshots JOIN media_assets ON media_assets.id=payload::json->>'company_logo_media_id'") = '12345678-abcd-abcd-abcd-123456789abc.png' ]]
 [[ $(sql -d synthetic_restore -c "SELECT storage_key FROM projects JOIN media_assets ON attachment_ids::jsonb ? media_assets.id WHERE projects.id='attachment-fixture'") = '12345678-abcd-abcd-abcd-123456789abc.png' ]]
 node --input-type=module <<'JS'

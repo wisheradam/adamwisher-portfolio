@@ -1,26 +1,29 @@
+import { caseStudyCopy } from "@/lib/admin/case-study-copy";
 import { publishedCaseStudy } from "@/lib/admin/publication";
 import { metadataForPath } from "@/lib/seo/public-pages";
 import { SiteHeader } from "@/components/site-header";
 import Link from "next/link";
 
 
-const connectedSystems = [
-  "Salesforce",
-  "NetSuite",
-  "Business Cube ERP · Italy",
-  "Manufacturing",
-  "Factory warehouse",
-  "3PL",
-  "Sales & logistics",
-  "R&D",
-  "Engineering",
-  "Product Development",
-];
-
-const lifecycle = ["R&D", "Product", "Manufacturing", "Inventory", "Sales", "Delivery", "Service", "Feedback"];
-
 export default async function SingleSourceOfTruthPage() {
   const editorial = await publishedCaseStudy("single-source-of-truth");
+  const copy = caseStudyCopy(editorial?.details);
+  const connectedSystems = [
+    copy("text-10", "Salesforce"),
+    copy("text-11", "NetSuite"),
+    copy("text-12", "Business Cube ERP · Italy"),
+    copy("text-13", "Manufacturing"),
+    copy("text-14", "Factory warehouse"),
+    copy("text-15", "3PL"),
+    copy("text-16", "Sales & logistics"),
+    copy("text-17", "R&D"),
+    copy("text-18", "Engineering"),
+    copy("text-19", "Product Development"),
+  ];
+
+  const lifecycle = [copy("text-20", "R&D"), copy("text-21", "Product"), copy("text-22", "Manufacturing"), copy("text-23", "Inventory"), copy("text-24", "Sales"), copy("text-25", "Delivery"), copy("text-26", "Service"), copy("text-27", "Feedback")];
+
+
   return (
     <main className="min-h-screen">
       <div className="page-shell route-page">
@@ -29,7 +32,7 @@ export default async function SingleSourceOfTruthPage() {
         <article>
           <section className="grid gap-10 border-b border-border py-16 lg:grid-cols-[1.25fr_0.75fr] lg:py-24">
             <div>
-              <p className="font-mono text-xs uppercase tracking-[0.18em] text-accent">Enterprise systems · Product data</p>
+              <p className="font-mono text-xs uppercase tracking-[0.18em] text-accent">{copy("text-1", "Enterprise systems · Product data")}</p>
               <h1 className="mt-5 max-w-4xl font-display text-5xl font-medium leading-[0.95] tracking-[-0.04em] sm:text-7xl lg:text-8xl">{editorial?.title ?? <>
                 Single Source<br />of Truth
                </>}</h1>
@@ -40,16 +43,16 @@ export default async function SingleSourceOfTruthPage() {
           </section>
 
           <section className="grid gap-10 border-b border-border py-14 lg:grid-cols-[0.75fr_1.25fr] lg:py-20">
-            <h2 className="font-display text-2xl font-medium tracking-tight">The challenge</h2>
+            <h2 className="font-display text-2xl font-medium tracking-tight">{copy("text-2", "The challenge")}</h2>
             <div className="max-w-3xl space-y-5 text-base leading-relaxed text-muted-foreground sm:text-lg">
-              <p>Critical product and operational data lived across commercial, financial, engineering, manufacturing, warehouse, and logistics systems. Each team could see a part of the product lifecycle, but not the same current, validated picture.</p>
-              <p>The initiative establishes a shared data model and full multi-directional synchronization, so a meaningful change can move through the organization without creating another disconnected version of the truth.</p>
+              <p>{copy("text-3", "Critical product and operational data lived across commercial, financial, engineering, manufacturing, warehouse, and logistics systems. Each team could see a part of the product lifecycle, but not the same current, validated picture.")}</p>
+              <p>{copy("text-4", "The initiative establishes a shared data model and full multi-directional synchronization, so a meaningful change can move through the organization without creating another disconnected version of the truth.")}</p>
             </div>
           </section>
 
           <section className="border-b border-border py-14 lg:py-20">
             <div className="grid gap-10 lg:grid-cols-[0.75fr_1.25fr]">
-              <h2 className="font-display text-2xl font-medium tracking-tight">Connected ecosystem</h2>
+              <h2 className="font-display text-2xl font-medium tracking-tight">{copy("text-5", "Connected ecosystem")}</h2>
               <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-3">
                 {connectedSystems.map((system) => (
                   <div key={system} className="min-h-28 bg-surface p-5">
@@ -63,8 +66,8 @@ export default async function SingleSourceOfTruthPage() {
           <section className="border-b border-border py-14 lg:py-20">
             <div className="grid gap-10 lg:grid-cols-[0.75fr_1.25fr]">
               <div>
-                <p className="font-mono text-xs uppercase tracking-[0.18em] text-accent">Multi-directional by design</p>
-                <h2 className="mt-4 font-display text-2xl font-medium tracking-tight">One connected product lifecycle</h2>
+                <p className="font-mono text-xs uppercase tracking-[0.18em] text-accent">{copy("text-6", "Multi-directional by design")}</p>
+                <h2 className="mt-4 font-display text-2xl font-medium tracking-tight">{copy("text-7", "One connected product lifecycle")}</h2>
               </div>
               <ol className="grid gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-2">
                 {lifecycle.map((stage, index) => (
@@ -80,7 +83,7 @@ export default async function SingleSourceOfTruthPage() {
 
           <section className="py-20 text-center sm:py-28">
             <p className="mx-auto max-w-5xl font-display text-4xl font-medium leading-tight tracking-[-0.035em] sm:text-6xl">
-              One product. One data model.<br /><span className="text-accent">One source of truth.</span>
+              {copy("text-8", "One product. One data model.")}<br /><span className="text-accent">{copy("text-9", "One source of truth.")}</span>
             </p>
           </section>
           {editorial?.body && <section className="border-t border-border py-14 whitespace-pre-wrap"><h2 className="font-display text-2xl">Case study update</h2><p>{editorial.body}</p></section>}

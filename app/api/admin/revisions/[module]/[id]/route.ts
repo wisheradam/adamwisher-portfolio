@@ -57,6 +57,7 @@ export async function POST(request:Request, context:Context) {
     ))[0];
     if (!revision) return notFound();
     const restored = {...JSON.parse(String(revision.payload)),status:"DRAFT",updated_at:input.updated_at};
+    if (entity.module==="case-studies") restored.details??=null;
     if (entity.kind === null) {
       await writeModule(entity.module,restored,actor.id,entity.id,input.revision);
     } else {

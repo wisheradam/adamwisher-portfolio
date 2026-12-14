@@ -39,7 +39,9 @@ function fields(record: KnowledgeRecord) {
 export function retrieveKnowledge(query: string, options: { limit?: number; categories?: KnowledgeCategory[]; additional?:readonly KnowledgeRecord[] } = {}): RetrievedRecord[] {
   const terms = queryTerms(query);
   if (!terms.length) return [];
-  return [...knowledgeBase,...(options.additional??[]).filter(record=>record.public)]
+  const records=new Map(knowledgeBase.map(record=>[record.id,record]));
+  for(const record of options.additional??[])if(record.public)records.set(record.id,record);
+  return [...records.values()]
     .filter((record) => !options.categories || options.categories.includes(record.category))
     .map((record) => {
       const text = fields(record);

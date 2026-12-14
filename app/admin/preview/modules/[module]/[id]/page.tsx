@@ -1,3 +1,4 @@
+import {caseStudyCopy,caseStudyText} from "@/lib/admin/case-study-copy";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound,redirect } from "next/navigation";
@@ -23,7 +24,7 @@ export default async function ModulePreview({params}:{params:Promise<{module:str
   const record = await getModule(module,id);
   if (!record) notFound();
 
-  const fields = fieldsFor(module).filter(field => ![config.primary,"status","visibility","sort_order"].includes(field.name));
+  const fields = fieldsFor(module).filter(field => ![config.primary,"status","visibility","sort_order","details"].includes(field.name));
   return <main className="admin-main">
     <Link href={`/admin/${module}`}>Back to {config.title}</Link>
     <article className="admin-card">
@@ -38,6 +39,7 @@ export default async function ModulePreview({params}:{params:Promise<{module:str
           <dd>{media?<Link href={`/api/admin/media/${value}/file`}>Open media</Link>:typeof value==="boolean"?(value?"Yes":"No"):<span className="whitespace-pre-wrap break-words">{String(value)}</span>}</dd>
         </div>;
       })}</dl>
+      {module==="case-studies"&&<section><h2>Detailed copy</h2><ul>{Object.entries(caseStudyText[id]??{}).map(([key,value])=><li key={key}>{caseStudyCopy(record.details)(key,value)}</li>)}</ul></section>}
     </article>
   </main>;
 }

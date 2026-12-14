@@ -1,4 +1,5 @@
 import "server-only";
+import { normalizeCaseStudyCopy } from "./case-study-copy";
 import { randomUUID } from "node:crypto";
 import { store } from "./db";
 import { publicationState,syncPublication } from "./publication";
@@ -48,6 +49,10 @@ export async function getModule(module:ModuleName,id:string){return (await store
 export async function writeModule(module:ModuleName,raw:unknown,actor:string,id?:string,revisionId?:string){
   if(module==="case-studies"&&!id)throw new InputError("Choose an existing case study",405);
   const data=validateModule(module,raw),{table}=modules[module],now=new Date().toISOString();
+  if(module==="case-studies"&&id&&typeof data.details==="string"){
+    try{data.details=normalizeCaseStudyCopy(id,data.details);}
+    catch{throw new InputError("Invalid detailed case study copy");}
+  }
   return store.transaction(async query=>{
     const before=id?(await query(`SELECT * FROM ${table} WHERE id=$1 ${module==="feature-flags"?"":"AND deleted_at IS NULL"} FOR UPDATE`,[id]))[0]:undefined;
     if(before&&(raw as Record<string,unknown>).updated_at!==undefined&&(raw as Record<string,unknown>).updated_at!==before.updated_at)throw new InputError("Record changed. Reload before saving.",409);
@@ -63,11 +68,12 @@ export async function writeModule(module:ModuleName,raw:unknown,actor:string,id?
     if(module==="feature-flags")values.enabled??=false;
     if(module==="seo"){values.indexable??=true;values.followable??=true;if(values.canonical_url&&values.canonical_url!==`https://adamwisher.com${values.path}`&&!(values.path==="/"&&values.canonical_url==="https://adamwisher.com"))throw new InputError("Canonical URL must match the page path");}
     if(module==="knowledge"&&data.status==="PUBLISHED"){
-      if(values.visibility!=="PUBLIC"||!values.approved_for_public||!values.evidence_label||!values.evidence_url)throw new InputError("Public visibility and verified public evidence are required");
-      const url=new URL(String(values.evidence_url));
-      if(url.username||url.password||url.search||url.hash||!url.hostname.includes(".")||
+      if(values.visibility!=="PUBLIC"||!values.approved_for_public||!values.evidence_label||(!values.evidence_url&&!before?.source_payload))throw new InputError("Public visibility and verified public evidence are required");
+      const url=values.evidence_url?new URL(String(values.evidence_url)):null;
+      if(url&&(url.username||url.password||url.search||url.hash||!url.hostname.includes(".")||
         /^(?:\d+\.|localhost\.)|\.(?:local|internal|localhost|test)$/i.test(url.hostname)||
-        /(?:^|\/)\b(?:admin|api|projects|private|mail)(?:\/|$)/i.test(url.pathname))throw new InputError("Use a public evidence URL without credentials, query parameters or private paths");
+        /(?:^|\/)\b(?:admin|api|projects|private|mail)(?:\/|$)/i.test(url.pathname)))throw new InputError("Use a public evidence URL without credentials, query parameters or private paths");
+      if(before?.source_payload&&values.category!==before.category)throw new InputError("The source classification is fixed");
       if(String(values.summary).length>2500||String(values.title).length>160||String(values.evidence_label).length>160||
         [values.title,values.summary,values.evidence_label].some(text=>/[\w.+-]+@[\w.-]+\.[a-z]{2,}|\b(?:password|api.key|secret.key)\s*[:=]/i.test(String(text))))throw new InputError("Keep public facts concise and remove contact details or credentials");
     }

@@ -96,6 +96,11 @@ jobs:
         run: |
           node scripts/admin-import-knowledge.mjs > "$RUNNER_TEMP/knowledge-report.json"
           node -e 'const fs=require("fs");const r=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+"/knowledge-report.json"));if(!r.cutoverReady)process.exit(1);fs.appendFileSync(process.env.GITHUB_ENV,"PUBLIC_KNOWLEDGE_CUTOVER_SHA="+r.fingerprint+"\n")'
+      - name: Reconcile public retrieval fixtures
+        run: |
+          node scripts/admin-reconcile-retrieval.mjs > "$RUNNER_TEMP/retrieval-first.json"
+          node scripts/admin-reconcile-retrieval.mjs > "$RUNNER_TEMP/retrieval-second.json"
+          node -e 'const a=require("node:assert/strict"),fs=require("node:fs"),p=process.env.RUNNER_TEMP;const first=JSON.parse(fs.readFileSync(p+"/retrieval-first.json")),second=JSON.parse(fs.readFileSync(p+"/retrieval-second.json"));a.ok(first.created>0);a.equal(second.created,0);a.equal(second.preserved,first.created);a.equal(second.sourceChanged,0);console.log("Public retrieval reconciliation: "+first.created+" created, "+second.preserved+" preserved on rerun")'
       - name: Browser regressions
         run: npm run test:e2e
       - name: Upload Admin review screenshots

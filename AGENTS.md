@@ -132,7 +132,10 @@ additional service-specific conventions; never copy actual credentials into Git.
 - The snapshot runtime covers Projects, Apps, Experience, Education,
   Certifications, Releases and Timeline. Use `lib/admin/publication.ts`
   and preserve the historical migrations. Migration 009 backfills eligible
-  legacy Project publications and their first retained revisions.
+  legacy Project publications and their first retained revisions. Case Studies and
+  Knowledge use the same snapshot and revision lifecycle. Preserve the case-study
+  layout, URLs and confidentiality notices, and reconcile eligible public retrieval
+  IDs with the isolated import before any hosted opt-in.
 - DRAFT/REVIEW saves leave approved snapshots unchanged. Explicit PUBLISHED
   promotes validated content; ARCHIVED unpublishes by removing the snapshot and
   retaining the working row. Republish row actions use persisted working data,
