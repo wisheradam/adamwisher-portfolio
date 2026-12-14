@@ -1,3 +1,4 @@
+import { mfaKey } from "@/lib/admin/mfa-key";
 import { NextRequest,NextResponse } from "next/server";
 import { adminCookie,checkPassword,createSession,loginLimit,clearLoginFailures,securityAudit,safeMutation } from "@/lib/admin/auth";
 import { enrollmentKey,newSecret,recoveryCodes,recoveryHash,requiresMfa,seal,unseal,verifyTotp } from "@/lib/admin/mfa";
@@ -37,13 +38,14 @@ export async function POST(request:NextRequest){
     }
 
     if ((!mfa&&(required||input?.setup===true))||replacing) {
+      const encryptionKey=await mfaKey();
       const context=`mfa-enrollment:${id}:${version}:${replacing?recoveryHash(recovery):"initial"}`;
       if (!enrollment) {
         const secret=newSecret();
-        return {challenge:"enroll",key:enrollmentKey(secret),enrollment:seal(JSON.stringify({secret,expiry:Date.now()+300_000}),context)};
+        return {challenge:"enroll",key:enrollmentKey(secret),enrollment:seal(JSON.stringify({secret,expiry:Date.now()+300_000}),context,encryptionKey)};
       }
       let pending:{secret:string;expiry:number};
-      try {pending=JSON.parse(unseal(enrollment,context));} catch {
+      try {pending=JSON.parse(unseal(enrollment,context,encryptionKey));} catch {
         await securityAudit(id,"MFA_FAILED",id,query);
         return null;
       }
@@ -54,7 +56,7 @@ export async function POST(request:NextRequest){
       }
       codes=recoveryCodes();
       await query("INSERT INTO admin_mfa(user_id,secret,last_counter,recovery_hashes) VALUES($1,$2,$3,$4) ON CONFLICT(user_id) DO UPDATE SET secret=excluded.secret,last_counter=excluded.last_counter,recovery_hashes=excluded.recovery_hashes",
-        [id,seal(pending.secret,`mfa:${id}`),counter,JSON.stringify(codes.map(recoveryHash))]);
+        [id,seal(pending.secret,`mfa:${id}`,encryptionKey),counter,JSON.stringify(codes.map(recoveryHash))]);
       version++;
       await query("UPDATE admin_users SET session_version=$1 WHERE id=$2",[version,id]);
       await query("DELETE FROM admin_sessions WHERE user_id=$1",[id]);
@@ -62,7 +64,7 @@ export async function POST(request:NextRequest){
       verified=true;
     } else if(mfa) {
       if (!code) return {challenge:"verify"};
-      const counter=verifyTotp(unseal(String(mfa.secret),`mfa:${id}`),code,Number(mfa.last_counter));
+      const counter=verifyTotp(unseal(String(mfa.secret),`mfa:${id}`,await mfaKey()),code,Number(mfa.last_counter));
       if(counter===null){
         await securityAudit(id,"MFA_FAILED",id,query);
         return null;

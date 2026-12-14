@@ -10,23 +10,17 @@ export function requiresMfa(role:string) {
   return configured.includes(role);
 }
 
-function key() {
-  const value = process.env.ADMIN_MFA_KEY??"";
-  if (!/^[a-f0-9]{64}$/i.test(value)) throw new Error("ADMIN_MFA_KEY must be a 32-byte hexadecimal key");
-  return Buffer.from(value,"hex");
-}
-
-export function seal(value:string,context:string) {
+export function seal(value:string,context:string,key:Buffer) {
   const iv = randomBytes(12);
-  const cipher = createCipheriv("aes-256-gcm",key(),iv);
+  const cipher = createCipheriv("aes-256-gcm",key,iv);
   cipher.setAAD(Buffer.from(context));
   const ciphertext = Buffer.concat([cipher.update(value,"utf8"),cipher.final()]);
   return Buffer.concat([iv,cipher.getAuthTag(),ciphertext]).toString("base64url");
 }
 
-export function unseal(value:string,context:string) {
+export function unseal(value:string,context:string,key:Buffer) {
   const bytes = Buffer.from(value,"base64url");
-  const cipher = createDecipheriv("aes-256-gcm",key(),bytes.subarray(0,12));
+  const cipher = createDecipheriv("aes-256-gcm",key,bytes.subarray(0,12));
   cipher.setAAD(Buffer.from(context));
   cipher.setAuthTag(bytes.subarray(12,28));
   return Buffer.concat([cipher.update(bytes.subarray(28)),cipher.final()]).toString("utf8");
