@@ -33,6 +33,8 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci
+      - name: Test runtime MFA key retrieval
+        run: node scripts/test-admin-mfa-key.mjs
       - name: Validate repository engineering skills
         run: node scripts/validate-engineering-skills.mjs
       - name: Media storage failure and publication security

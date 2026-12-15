@@ -69,3 +69,24 @@ test('changed media version requires reconciliation', () => {
   assert.equal(status, 1);
   assert.equal(report.media.versionMismatch, 1);
 });
+
+test('strict rollback requires both media manifests', () => {
+  assert.equal(plan([], sha, ['--require-media-versions']).status, 2);
+});
+
+test('strict rollback rejects missing expected version IDs even when bytes match', () => {
+  const unversionedSource = join(root, 'unversioned-source.json');
+  const { versionId, ...unversioned } = asset;
+  writeFileSync(unversionedSource, JSON.stringify([{ ...unversioned, active: true }]));
+  writeFileSync(target, JSON.stringify([remoteAsset]));
+  assert.equal(plan([], sha, [unversionedSource, target]).status, 0);
+  assert.equal(plan([], sha, [unversionedSource, target, '--require-media-versions']).status, 2);
+});
+
+test('strict rollback accepts the exact expected version and rejects a replacement', () => {
+  const strict = [...media, '--require-media-versions'];
+  writeFileSync(target, JSON.stringify([remoteAsset]));
+  assert.equal(plan([], sha, strict).status, 0);
+  writeFileSync(target, JSON.stringify([{ ...remoteAsset, versionId: 'synthetic-v2' }]));
+  assert.equal(plan([], sha, strict).status, 1);
+});

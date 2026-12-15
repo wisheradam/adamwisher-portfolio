@@ -38,13 +38,20 @@ function plan(candidate,ledger) {
 }
 
 try {
-  const [candidate,ledgerPath,sourcePath,targetPath] = process.argv.slice(2);
-  if (!candidate || !ledgerPath || Boolean(sourcePath)!==Boolean(targetPath) || process.argv.length>6) {
-    throw new Error("Usage: node scripts/plan-admin-release.mjs SHA ledger.json [media-source.json media-target.json]");
+  const args = process.argv.slice(2);
+  const requireMediaVersions = args.at(-1) === "--require-media-versions";
+  if (requireMediaVersions) args.pop();
+  const [candidate,ledgerPath,sourcePath,targetPath] = args;
+  if (![2,4].includes(args.length) || args.some(arg => !arg) || (requireMediaVersions && args.length !== 4)) {
+    throw new Error("Usage: node scripts/plan-admin-release.mjs SHA ledger.json [media-source.json media-target.json [--require-media-versions]]");
   }
   const read = name=>JSON.parse(readFileSync(name,"utf8"));
   const ledger = plan(candidate,read(ledgerPath));
-  const media = sourcePath ? verifyMediaInventory(read(sourcePath),read(targetPath)) : null;
+  const source = sourcePath ? read(sourcePath) : null;
+  const media = sourcePath ? verifyMediaInventory(source,read(targetPath)) : null;
+  if (requireMediaVersions && source.some(entry => entry.versionId === undefined)) {
+    throw new Error("Same-bucket rollback requires a version ID for each expected media object");
+  }
   console.log(JSON.stringify({...ledger,media},null,2));
   if (ledger.legacyUnpinned.length || media?.match===false) process.exitCode=1;
 } catch (error) {
