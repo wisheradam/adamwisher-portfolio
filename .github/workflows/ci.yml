@@ -2,7 +2,7 @@ name: Portfolio CI
 
 on:
   push:
-    branches: [main, feature/admin-console-completeness]
+    branches: [main, feature/admin-console-completeness, stage7/integrated-release]
   pull_request:
     branches: [main]
 
@@ -14,6 +14,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Verify candidate checkout
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -26,6 +28,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Verify candidate checkout
+        run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
