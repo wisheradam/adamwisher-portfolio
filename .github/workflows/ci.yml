@@ -2,7 +2,7 @@ name: Portfolio CI
 
 on:
   push:
-    branches: [main, feature/admin-console-completeness]
+    branches: [main, feature/admin-console-completeness, stage6/ssr-mfa-semver]
   pull_request:
     branches: [main]
 
