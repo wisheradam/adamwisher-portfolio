@@ -2,7 +2,7 @@ name: Stage 7 release tooling
 
 on:
   push:
-    branches: [stage7/release-preparation, stage7/integrated-release]
+    branches: [stage7/release-preparation, stage7/integrated-release, stage7/integrated-release-semver]
 
 permissions:
   contents: read

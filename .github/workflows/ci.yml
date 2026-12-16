@@ -2,7 +2,7 @@ name: Portfolio CI
 
 on:
   push:
-    branches: [main, feature/admin-console-completeness, stage7/integrated-release]
+    branches: [main, feature/admin-console-completeness, stage7/integrated-release, stage7/integrated-release-semver]
   pull_request:
     branches: [main]
 
